@@ -1,6 +1,6 @@
 Manifest-Version: 1.0
 Class-Path: 
 Specification-Title: Roth
-Specification-Version: 2025 (7.0)
-Implementation-Version: 2025.1 (7.0.1)
+Specification-Version: 2026 (7.0)
+Implementation-Version: 2026.7 (7.0.7)
 Implementation-Copyright: James M. Payne

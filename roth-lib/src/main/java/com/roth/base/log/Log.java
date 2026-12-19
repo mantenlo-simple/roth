@@ -24,16 +24,14 @@ import java.util.List;
 
 import com.roth.base.util.Data;
 import com.roth.export.util.JsonUtil;
-import com.roth.file.util.DirectoryWatcher;
 
 public class Log {
-	private static final String CONF_FOLDER =  "%s/conf".formatted(System.getProperty("catalina.base"));
-	private static final String CONF_FILENAME = "%s/rothlog.json".formatted(CONF_FOLDER);
+	public static final String CONF_FOLDER =  "%s/conf".formatted(System.getProperty("catalina.base"));
+	public static final String CONF_FILENAME = "%s/rothlog.json".formatted(CONF_FOLDER);
 	
 	private static LogHub hub;
 	static {
 		refreshConfig();	
-		DirectoryWatcher.watch(CONF_FILENAME, k -> Log.refreshConfig());
 	}
 	
 	public static Boolean refreshConfig() {
@@ -76,7 +74,7 @@ public class Log {
 	
 	public static String getConfig(String userid) {
 		try {
-			return JsonUtil.objToJson(hub);
+			return JsonUtil.objToJson(hub, true);
 		} catch (InvocationTargetException | IllegalAccessException e) {
 			logException(e, userid);
 			return null;
@@ -104,8 +102,12 @@ public class Log {
 		return String.format("%s.%s:%d", e.getClassName(), e.getMethodName(), e.getLineNumber());
 	}
 	
-	private static boolean refEquals(StackTraceElement a, StackTraceElement b) {
-		return a.getClassName().equals(b.getClassName()) && a.getMethodName().equals(b.getMethodName());
+	//private static boolean refEquals(StackTraceElement a, StackTraceElement b) {
+	//	return a.getClassName().equals(b.getClassName()) && a.getMethodName().equals(b.getMethodName());
+	//}
+	
+	private static boolean notLogPackage(StackTraceElement a) {
+		return !a.getClassName().startsWith("com.roth.base.log.") && !a.getMethodName().endsWith("getStackTrace");
 	}
 	
 	/**
@@ -115,8 +117,9 @@ public class Log {
 	 * @return
 	 */
 	private static String getOrigin(Thread t, Exception e) {
-		StackTraceElement[] te = t.getStackTrace();
-		return e == null ? stackRef(te[3]) : Arrays.stream(e.getStackTrace()).filter(se -> refEquals(se, te[3])).findFirst().map(se -> stackRef(se)).orElse(null);
+		//StackTraceElement[] te = t.getStackTrace();
+		//return e == null ? stackRef(te[3]) : Arrays.stream(e.getStackTrace()).filter(se -> refEquals(se, te[3])).findFirst().map(se -> stackRef(se)).orElse(null);
+		return Arrays.stream(e != null ? e.getStackTrace() : t.getStackTrace()).filter(se -> notLogPackage(se)).findFirst().map(se -> stackRef(se)).orElse(null);
 	}
 	
 	public static void print(String value) {
@@ -141,7 +144,7 @@ public class Log {
 	
 	/**
 	 * Log an exception message with an ancillary message.  If this class's logStackTrace 
-	 * is true, then that exceptions stack trace will also be printed.
+	 * is true, then that exception's stack trace will also be printed.
 	 * @param msg
 	 * @param userid
 	 * @param e
@@ -152,7 +155,7 @@ public class Log {
 	
 	/**
 	 * Log an exception message.  If this class's logStackTrace is true, then that 
-	 * exceptions stack trace will also be printed.
+	 * exception's stack trace will also be printed.
 	 * @param e
 	 * @param userid
 	 */
@@ -162,7 +165,7 @@ public class Log {
 	
 	/**
 	 * Log an exception message.  If this class's logStackTrace is true, then that 
-	 * exceptions stack trace will also be printed.
+	 * exception's stack trace will also be printed.
 	 * If a logCode is provided, then this will only log when the logCode is included in 
 	 * this class's logCodes.
 	 * @param e
@@ -175,7 +178,7 @@ public class Log {
 	
 	/**
 	 * Log an exception message with an ancillary message.  If this class's logStackTrace 
-	 * is true, then that exceptions stack trace will also be printed.
+	 * is true, then that exception's stack trace will also be printed.
 	 * If a logCode is provided, then this will only log when the logCode is included in 
 	 * this class's logCodes.
 	 * @param msg
@@ -189,7 +192,7 @@ public class Log {
 	
 	/**
 	 * Log an error message.  If an exception is provided, and this class's logStackTrace 
-	 * is true, then that exceptions stack trace will also be printed.
+	 * is true, then that exception's stack trace will also be printed.
 	 * @param msg
 	 * @param userid
 	 * @param e
@@ -200,7 +203,7 @@ public class Log {
 	
 	/**
 	 * Log an error message.  If an exception is provided, and this class's logStackTrace 
-	 * is true, then that exceptions stack trace will also be printed.
+	 * is true, then that exception's stack trace will also be printed.
 	 * If a logCode is provided, then this will only log when the logCode is included in 
 	 * this class's logCodes.
 	 * @param msg
@@ -261,6 +264,27 @@ public class Log {
 	 */
 	public static void logDebug(String msg, String userid) {
 		logDebug(msg, userid, null);
+	}
+	
+	/**
+	 * Log a trace message.
+	 * If a logCode is provided, then this will only log when the logCode is included in 
+	 * this class's logCodes.
+	 * @param msg
+	 * @param userid
+	 * @param logCode
+	 */
+	public static void logTrace(String msg, String userid, String logCode) {
+		hub.logTrace(msg, userid, logCode, getOrigin(Thread.currentThread(), null));
+	}
+	
+	/**
+	 * Log a trace message.
+	 * @param msg
+	 * @param userid
+	 */
+	public static void logTrace(String msg, String userid) {
+		logTrace(msg, userid, null);
 	}
 	
 	/**

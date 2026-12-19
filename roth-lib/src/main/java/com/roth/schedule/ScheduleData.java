@@ -152,7 +152,7 @@ public class ScheduleData {
 	}
 	
 	protected RothTimer getTimer() {
-		if (timer == null)
+		if (timer == null || timer.isCancelled())
 			timer = new RothTimer();
 		return timer;
 	}

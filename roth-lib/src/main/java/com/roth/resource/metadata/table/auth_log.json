@@ -1,0 +1,64 @@
+{
+  "name": "auth_log",
+  "schema": "roth",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "auth_log_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "auth_log_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "userid",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "remote_host",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "pwd_hash",
+      "dataType": "INT",
+      "required": true
+    },
+    {
+      "name": "event_dts",
+      "dataType": "DATETIME",
+      "required": true
+    },
+    {
+      "name": "status",
+      "size": 1,
+      "dataType": "CHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": [
+    {
+      "name": "auth_log_event_idx",
+      "columnNames": [
+        "event_dts"
+      ]
+    },
+    {
+      "name": "auth_log_status_idx",
+      "columnNames": [
+        "status"
+      ]
+    },
+    {
+      "name": "auth_log_user_idx",
+      "columnNames": [
+        "userid"
+      ]
+    }
+  ]
+}

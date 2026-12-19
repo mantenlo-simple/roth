@@ -22,7 +22,7 @@ limitations under the License.
 
 <r:jspSecurity rolesAllowed="SystemAdmin"/>
 <r:form action="/Logging/set" method="AJAX" onAjax="Roth.ajax.messageCallback(request, null, null, null, 1500);">
-	<r:codeMirror label="Log Settings" dataSource="logSettings" value="${requestScope.logSettings}" width="300px" height="150px"/>
+	<r:codeMirror dataSource="logSettings" value="${requestScope.logSettings}" width="500px" height="300px"/>
 
 	<%--
     <r:select label="Log Level" dataSource="logLevel" value="${requestScope.logLevel}" width="${rf:mobile(pageContext) ? '100%' : '110px'}">

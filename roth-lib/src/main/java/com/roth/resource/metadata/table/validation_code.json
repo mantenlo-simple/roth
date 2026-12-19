@@ -1,0 +1,56 @@
+{
+  "name": "validation_code",
+  "schema": "roth",
+  "template": "subaudit",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "validation_code_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "validation_code_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "user_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "validation_code",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "expire_dts",
+      "dataType": "DATETIME",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "validation_code_user_fk",
+	  "columnNames": [
+	  	"user_id"
+	  ],
+	  "refTableName": "user",
+	  "refColumnNames": [
+	  	"user_id"
+	  ]
+	}
+  ],
+  "indexes": [
+	{
+	  "name": "validation_code_udx",
+	  "columnNames": [
+	  	"user_id",
+		"expire_dts"
+	  ],
+	  "unique": true
+	}
+  ]
+}

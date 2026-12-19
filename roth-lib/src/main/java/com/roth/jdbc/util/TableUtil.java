@@ -30,6 +30,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
@@ -37,6 +38,7 @@ import com.roth.jdbc.annotation.JdbcLookup;
 import com.roth.jdbc.annotation.JdbcTable;
 import com.roth.jdbc.annotation.LoggerParams;
 import com.roth.jdbc.annotation.NoTest;
+import com.roth.jdbc.annotation.OmitWhenNull;
 import com.roth.jdbc.annotation.PermissiveBinding;
 import com.roth.jdbc.annotation.Table;
 import com.roth.jdbc.annotation.Tables;
@@ -189,7 +191,7 @@ public class TableUtil extends JdbcUtil {
 						catch (NoSuchMethodException e2) {
 							if (!pb.suppressWarnings()) {
 								String warning = "No field getter was found for column label '" + n + "' in class '" + beanClass.getCanonicalName() + "'.";
-							    Log.logWarning(warning, "<unavailable>");
+							    Log.logWarning(warning, null);
 							}
 							continue;
 						}
@@ -207,7 +209,7 @@ public class TableUtil extends JdbcUtil {
 			//_keyNames = (pk != null) ? pk.columnNames() : keyNames.split("\\|");
 			if (newConnection) closeConnection();
 		}
-		catch (Exception e) { Log.logException(e, "<unavailable>"); }
+		catch (Exception e) { Log.logException(e, null); }
 	}
 	
 	private void validate(Class<?> beanClass) throws SQLException {
@@ -351,6 +353,8 @@ public class TableUtil extends JdbcUtil {
 	 * @return
 	 */
 	public Map<Integer,String> toIntMap(Map<String,String> source) {
+		if (source == null)
+			return null;
 		Map<Integer,String> result = new LinkedHashMap<>();
 		source.entrySet().forEach(e -> result.put(Data.strToInteger(e.getKey()), e.getValue())); 
 		return result;
@@ -362,6 +366,8 @@ public class TableUtil extends JdbcUtil {
 	 * @return
 	 */
 	public Map<Long,String> toLongMap(Map<String,String> source) {
+		if (source == null)
+			return null;
 		Map<Long,String> result = new LinkedHashMap<>();
 		source.entrySet().forEach(e -> result.put(Data.strToLong(e.getKey()), e.getValue())); 
 		return result;
@@ -457,6 +463,16 @@ public class TableUtil extends JdbcUtil {
 	}
 	
 	/**
+	 * Get the primary key filter template for a StateBean that has a single-column integer-based primary key.
+	 * @param bean
+	 * @return
+	 */
+	public static String getAlternateFilter(StateBean bean, boolean numeric) {
+		JdbcTable table = bean.getClass().getAnnotation(JdbcTable.class);
+		return Data.exJoin(table.alternateKeyColumns(), " AND ", numeric);
+	}
+	
+	/**
 	 * Get the primary key for a StateBean that has a single-column Long-based primary key.
 	 * @param bean
 	 * @return
@@ -489,21 +505,44 @@ public class TableUtil extends JdbcUtil {
 	protected static final String SETS = "[sets]";
 	protected static final String CONDITIONS = "[conditions]";
 	
+	protected String[] checkOmissions(Object bean, String[] columns) {
+		String[] result = Arrays.stream(columns).filter(e -> {
+			Method method = null;
+			try {
+				method = bean.getClass().getMethod(Data.getGetterName(e));
+			} catch (NoSuchMethodException e1) {
+				Log.logException(e1, null);
+			}
+			if (method == null)
+				throw new IllegalArgumentException("No getter was found for column %s in class %s. ".formatted(e, bean.getClass().getCanonicalName()));
+			Object object = null;
+			try {
+				object = method.invoke(bean);
+			} catch (IllegalAccessException | InvocationTargetException e1) {
+				Log.logException(e1, null);
+			}
+			OmitWhenNull omit = method.getAnnotation(OmitWhenNull.class);
+			return object != null || omit == null;
+		}).collect(Collectors.toList()).toArray(new String[] {});
+		return result;
+	}
+	
 	protected String getTemplate(Object bean, int type) throws SQLException, IllegalArgumentException {
 		validate(bean.getClass());
 		HashTable t = _tables.get(bean.getClass());
 		String result;
+		String[] useColumns = checkOmissions(bean, t.getColumns());
 		switch(type) {
 			case SQL_INSERT: 
 				result = SQL_INSERT_TEMPLATE
 						.replace(QNAME, t.getQName())
-						.replace(COLUMNS, Data.join(t.getColumns(), ", "))
-						.replace(VALUES, Data.join(t.getColumns(), ", ", true));
+						.replace(COLUMNS, Data.join(useColumns, ", "))
+						.replace(VALUES, Data.join(useColumns, ", ", true));
 				break;
 			case SQL_UPDATE: 
 				result = SQL_UPDATE_TEMPLATE
 						.replace(QNAME, t.getQName())
-						.replace(SETS, Data.exJoin(Data.minus(t.getColumns(), t.getPkColumns()), ", "))
+						.replace(SETS, Data.exJoin(Data.minus(useColumns, t.getPkColumns()), ", "))
 						.replace(CONDITIONS, Data.exJoin(t.getPkColumns(), " AND "));
 				break;
 			case SQL_DELETE: 
@@ -603,9 +642,9 @@ public class TableUtil extends JdbcUtil {
 	public JdbcStatement getSaveEx(Object bean) throws SQLException { return getStatementEx(bean, checkStateBean(bean).isNew() ? SQL_INSERT : SQL_UPDATE); }
 	
 	protected StateBean checkStateBean(Object bean) throws SQLException {
-		if (!(bean instanceof StateBean)) 
-			throw new SQLException("The object in 'bean' is not an instance of StateBean.");
-		return (StateBean)bean;
+		if (bean instanceof StateBean stateBean)
+			return stateBean;
+		throw new SQLException("The object in 'bean' is not an instance of StateBean.");
 	}
 	
 	/**
@@ -758,6 +797,14 @@ public class TableUtil extends JdbcUtil {
 			return execUpdate((String[])statements);
 	}
 	
+	/**
+	 * Save with merge attempts a merge before saving each bean.  If an existing record is found, 
+	 * then the new bean will be merged into the existing bean and updated.  If no existing record 
+	 * exists, then the record will be inserted. 
+	 * @param beans
+	 * @return
+	 * @throws SQLException
+	 */
 	public int[] saveWithMerge(EnhancedBean[] beans) throws SQLException {
 		return save(mergeList(Arrays.asList(beans)));
 	}
@@ -775,6 +822,14 @@ public class TableUtil extends JdbcUtil {
 		return save(beans.toArray(new StateBean[beans.size()]));
 	}
 	
+	/**
+	 * Save with merge attempts a merge before saving each bean.  If an existing record is found, 
+	 * then the new bean will be merged into the existing bean and updated.  If no existing record 
+	 * exists, then the record will be inserted. 
+	 * @param beans
+	 * @return
+	 * @throws SQLException
+	 */
 	public int[] saveWithMerge(Collection<EnhancedBean> beans) throws SQLException {
 		return save(mergeList(beans.stream().toList()));
 	}
@@ -791,6 +846,14 @@ public class TableUtil extends JdbcUtil {
 		return checkStateBean(bean).isNew() ? insert(bean) : update(bean);
 	}
 	
+	/**
+	 * Save with merge attempts a merge before saving the bean.  If an existing record is found, 
+	 * then the new bean will be merged into the existing bean and updated.  If no existing record 
+	 * exists, then the record will be inserted. 
+	 * @param beans
+	 * @return
+	 * @throws SQLException
+	 */
 	public int saveWithMerge(EnhancedBean bean) throws SQLException {
 		return save(merge(bean));
 	}
@@ -940,11 +1003,32 @@ public class TableUtil extends JdbcUtil {
 	}
 	*/
 	
+	private void applyId(Object bean, Long id, JdbcTable table) {
+		String primaryKey = table.primaryKeyColumns()[0];
+		String setter = Data.getSetterName(Data.camelcase(primaryKey));
+		try {
+			Method method = bean.getClass().getMethod(setter, Long.class);
+			method.invoke(bean, id);
+		} catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+			Log.logException(e, null);
+		}
+	}
+	
 	private int execBeanStatement(Object bean, int statementType) throws SQLException {
-		if (hasLob(bean))
-			return execUpdate(getStatementEx(bean, statementType));
-		else
-			return execUpdate(getStatement(bean, statementType));
+		JdbcTable table = bean.getClass().getAnnotation(JdbcTable.class);
+		if (table != null && statementType == SQL_INSERT) {
+			Long newId = hasLob(bean) 
+					   ? execInsert(getStatementEx(bean, statementType))
+					   : execInsert(getStatement(bean, statementType));
+			if (newId != null)
+				applyId(bean, newId, table);
+			return 1;
+		}
+		else {
+			return hasLob(bean) 
+			     ? execUpdate(getStatementEx(bean, statementType))
+			     : execUpdate(getStatement(bean, statementType));
+		}
 	}
 	
 	public void fullLookup(StateBean source) throws IllegalAccessException, IllegalArgumentException, InvocationTargetException, SQLException {

@@ -24,18 +24,19 @@ limitations under the License.
 <c:set var="mobi" value="${rf:mobile(pageContext)}"/>
 
 <r:dataGrid id="daUserTable" dataSource="requestScope.users" containerId="deptadmin_content"
-			action="/GroupAdmin" dialogCaption="User|User &amp;quot;{userid}&amp;quot;"
+			action="/GroupAdmin" dialogCaption="User|User &amp;quot;{username}&amp;quot;"
             height="340px" width="${mobi ? '100%' : '904px'}" 
             rowSelect="true" sorting="true">
-    <r:column caption="User ID" dataSource="userid" width="80" key="true"/>
-    <r:column caption="Domain" dataSource="domainId" width="80" key="true">
-        <c:set var="domainId">${rowData.domainId}</c:set>
-        ${requestScope.domains[domainId]}
+	<r:column caption="User ID" dataSource="userId" width="0" key="true" visible="false"/>
+    <r:column caption="Username" dataSource="username" width="160" key="true">
+        ${rowData.username}
     </r:column>
     <r:column caption="Name" dataSource="name" width="180"/>
+    <r:column caption="Nickname" dataSource="nickname" width="100"/>
     <r:column caption="Created By" dataSource="createdBy" width="180"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="180"/>
-    <r:column caption="Updated On" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
     
     <r:button type="add" action="/GroupAdmin/edit"/>
     <r:button type="edit" action="/GroupAdmin/edit"/>

@@ -23,13 +23,13 @@ limitations under the License.
 <r:dataGrid id="userPropertyTable" dataSource="requestScope.userProperties" 
             height="25em" containerId="userproperties" rowSelect="true"
             columnSizing="true">
-    <r:column caption="User ID" dataSource="userid" width="40" key="true" visible="false"/>
-    <r:column caption="Domain ID" dataSource="domainId" width="60" key="true" visible="false"/>
+    <r:column caption="User Property ID" dataSource="userPropertyId" width="40" key="true" visible="false"/>
+    <r:column caption="User ID" dataSource="userId" width="40" key="true" visible="false"/>
     <r:column caption="Property Name" dataSource="propertyName" width="16.9em" key="true"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="11em"/>
     <r:column caption="Updated On" dataSource="updatedDts" width="11em"/>
     
-    <r:button type="add" action="/User/editProperty?userid=${param['userid']}&domainId=${param['domainId']}"/>
+    <r:button type="add" action="/User/editProperty?userId=${param['userId']}"/>
     <r:button type="edit" action="/User/editProperty"/>
     <r:button type="delete" action="/User/deleteProperty"/>
 </r:dataGrid>

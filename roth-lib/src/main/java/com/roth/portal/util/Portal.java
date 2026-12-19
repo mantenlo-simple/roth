@@ -18,24 +18,35 @@ package com.roth.portal.util;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-import com.roth.jdbc.util.JdbcUtil;
 import com.roth.base.log.Log;
+import com.roth.base.util.Data;
 import com.roth.jdbc.annotation.ConnectionDataSource;
 import com.roth.jdbc.annotation.SQLFileContext;
+import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.model.Desktop;
 import com.roth.portal.model.Link;
 import com.roth.portal.model.MenuItem;
+import com.roth.portal.model.SettingBean;
 import com.roth.portal.model.Theme;
 
 @ConnectionDataSource(jndiName = "roth")
 @SQLFileContext(path = "/com/roth/portal/sql")
-public class Portal extends JdbcUtil {
+public class Portal extends TableUtil {
 	private static final long serialVersionUID = -6836051921307311260L;
 	
 	public Portal() throws SQLException { super(); }
+	
+	public Long getDesktopId(String desktopName) throws SQLException {
+		String statement = "SELECT desktop_id FROM desktop WHERE desktop_name = {1}";
+		statement = applyParameters(statement, desktopName);
+		return execQuery(statement, Long.class);
+	}
 	
 	public Desktop[] getDesktops(String userid) throws SQLException {
 		int dPos = userid.indexOf("@");
@@ -47,14 +58,11 @@ public class Portal extends JdbcUtil {
 		return execQuery(statement, Desktop[].class);
 	}
 	
-	public Desktop[] getDesktops(String portletUri, String userid, Integer pdtid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
+	public Desktop[] getDesktops(String portletUri, Long userId, Long desktopId) throws SQLException {
         String statement = getSQLFile("get_desktops_by_portlet.sql");
-        if (pdtid != null) statement += applyParameters("AND desktop_id = {1}", pdtid);
-		statement = applyParameters(statement, portletUri, _domain, _userid);
-		Log.logDebug("\n" + statement + "\n", _userid, "getDesktops");
+        if (desktopId != null) statement += applyParameters("AND desktop_id = {1}", desktopId);
+		statement = applyParameters(statement, portletUri, userId);
+		Log.logDebug("\n" + statement + "\n", null, "getDesktops");
 		return execQuery(statement, Desktop[].class);
 	}
 	
@@ -78,12 +86,9 @@ public class Portal extends JdbcUtil {
 		return execQuery(statement, MenuItem.class);
 	}
 	
-	public MenuItem[] getMenuItems(BigDecimal bookId, String userid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
+	public MenuItem[] getMenuItems(Long bookId, Long userId) throws SQLException {
         String statement = getSQLFile("get_menu_items.sql");
-		statement = applyParameters(statement, bookId, _domain, _userid);
+		statement = applyParameters(statement, bookId, userId);
 		return execQuery(statement, MenuItem[].class);
 	}
 	
@@ -137,11 +142,11 @@ public class Portal extends JdbcUtil {
 		return execQuery(statement, Long.class);
 	}
 	
-	public String getUserFullName(String userid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
-        String statement = "SELECT name FROM user WHERE userid = {1} AND domain_id = {2}";
+	public String getUserFullName(String domainUsername) throws SQLException {
+		int dPos = domainUsername.indexOf("@");
+        String _domain = dPos < 0 ? "default" : domainUsername.substring(dPos + 1);
+        String _userid = dPos < 0 ? domainUsername : domainUsername.substring(0, dPos);
+        String statement = "SELECT name FROM user WHERE username = {1} AND domain_id = {2}";
 		statement = applyParameters(statement, _userid, getDomainId(_domain));
 		return execQuery(statement, String.class);
 	}
@@ -154,31 +159,19 @@ public class Portal extends JdbcUtil {
     	return execQuery(statement, String.class) != null;
     }
     
-    public HashMap<String,String> getSettings(String category) throws SQLException {
-    	String statement = "SELECT name, value FROM setting WHERE category = {1} ORDER BY name";
-    	statement = applyParameters(statement, category);
+    public Map<String, SettingBean> getSettings(String category) throws SQLException {
     	suppressSettings = true;
-    	return execQuery(statement, HashMap.class);
+    	List<SettingBean> list = getList(SettingBean.class, applyParameters("category = {1}", category, "name", null));
+    	if (list == null)
+    		list = new ArrayList<>();
+    	return list.stream().collect(Collectors.toMap(SettingBean::getName, Function.identity(), (e, r) -> r, LinkedHashMap::new));
     }
     
-    public void saveSettings(String category, HashMap<String,String> values, HashMap<String,Boolean> changed, String userid) throws SQLException {
-    	if (changed == null)
-    		return;
-    	ArrayList<String> statements = new ArrayList<>();
-    	Iterator<String> i = values.keySet().iterator();
-    	while (i.hasNext()) {
-    		String name = i.next();
-    		String value = values.get(name);
-    		Boolean _changed = changed.get(name);
-    		if ((_changed != null) && _changed) {
-    			statements.add(applyParameters("DELETE FROM setting WHERE category = {1} AND name = {2}", category, name));
-    			if (value != null)
-		    		statements.add(applyParameters("INSERT INTO setting " +
-		    				                          "(category, name, value, updated_by, updated_dts) " +
-		    				                       "VALUES " +
-		    				                          "({1}, {2}, {3}, {4}, NOW())", category, name, value, userid));
-    		}
-    	}
-    	execUpdate(statements.toArray(new String[statements.size()]));
+    public void saveSettings(String category, Map<String, SettingBean> values, List<SettingBean> deleted, String userid) throws SQLException {
+    	suppressSettings = true;
+    	if (!Data.isEmpty(deleted))
+    		delete(deleted);
+    	if (!Data.isEmpty(values))
+    		save(values.values());
     }
 }

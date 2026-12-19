@@ -27,6 +27,7 @@ import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.base.util.GenericComparator;
 import com.roth.portal.model.UserProperty;
+import com.roth.realm.RothPrincipal;
 import com.roth.tags.html.util.ColumnData;
 import com.roth.tags.html.util.DataGridParams;
 
@@ -141,11 +142,12 @@ public class DataGrid extends HtmlTag {
 		String pageName = getJspPageName();
 		String paramsName = pageName + "[" + getValue("id") + "]";
 		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
-		String username = (request.getUserPrincipal() == null) ? "<unavailable>" : request.getUserPrincipal().getName();
+		RothPrincipal principal = request.getUserPrincipal() == null ? null : (RothPrincipal)request.getUserPrincipal();
+		String domainUsername = (principal== null) ? null : principal.getDomainUsername();
 		UserProperty prop = null;
 		if (request.getUserPrincipal() != null)
-			try { prop = UserProperty.getUserProperty(username, "_j:dataGrid" + paramsName); }
-			catch (SQLException e) { Log.logException(e, username); }
+			try { prop = UserProperty.getUserProperty(principal.getUserId(), "_j:dataGrid" + paramsName); }
+			catch (SQLException e) { Log.logException(e, domainUsername); }
 		setValue("_paramid", Data.digest(paramsName, "MD5"));
 		DataGridParams p = (DataGridParams)pageContext.getSession().getAttribute("_j:dataGrid" + paramsName);
 		if (p == null) {
@@ -158,18 +160,18 @@ public class DataGrid extends HtmlTag {
 		p.setDefaultPaging(getBooleanValue("paging", false));
 		if ((prop != null) && (prop.getPropertyValue() != null)) 
 			try { p.parseParams(prop.getPropertyValue()); }
-			catch (Exception e) { Log.logException(e, username); }
+			catch (Exception e) { Log.logException(e, domainUsername); }
 		String paramId = pageContext.getRequest().getParameter("__j:dataGrid.id");
 		String params = pageContext.getRequest().getParameter("__j:dataGrid.params");
 		if ((paramId != null) && paramId.equals(Data.digest(paramsName, "MD5")))
 			try { p.parseParams(params); }
-			catch (Exception e) { Log.logException(e, username); }
+			catch (Exception e) { Log.logException(e, domainUsername); }
 		if ((prop != null) && ((p.getSave() == 3) || p.getDoSave())) 
 			try {
 			    prop.setPropertyValue(p.composeParams(false));
 				UserProperty.setUserProperty(prop); 
 			}
-			catch (Exception e) { Log.logException(e, username); }
+			catch (Exception e) { Log.logException(e, domainUsername); }
 		setValue("_params", p);
 		setValue("paging", p.getPaging());
 	}
@@ -194,7 +196,8 @@ public class DataGrid extends HtmlTag {
 		Integer size = Data.sizeOf(data);
 		p.setRecordCount(size);
 		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
-		String username = (request.getUserPrincipal() == null) ? "<unavailable>" : request.getUserPrincipal().getName();
+		RothPrincipal principal = request.getUserPrincipal() == null ? null : (RothPrincipal)request.getUserPrincipal();
+		String username = principal == null ? null : principal.getDomainUsername();
 		
 		if ((size > 0) && (p.getSearchFlag() != null)) {
 			boolean found = false;
@@ -505,7 +508,8 @@ public class DataGrid extends HtmlTag {
 				String keyparam = "";
 				
 				HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
-				String userid = request.getUserPrincipal() == null ? "<unavailable>" : request.getUserPrincipal().getName();
+				RothPrincipal principal = request.getUserPrincipal() == null ? null : (RothPrincipal)request.getUserPrincipal();
+				String userid = principal == null ? null : principal.getDomainUsername();
 				@SuppressWarnings("unchecked")
 				Map<String,String> formats = (HashMap<String,String>)request.getSession().getAttribute("formats"); 
 				

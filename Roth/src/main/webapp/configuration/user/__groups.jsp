@@ -22,17 +22,15 @@ limitations under the License.
 <r:form action="/User/saveGroups" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'usergroups')" autoComplete="off" onSubmit="Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
     <r:dataGrid dataSource="requestScope.userGroups" height="25em" containerId="usergroups">
         <r:row onClick="clickGridCheckbox(event, this);"/>
-        <r:column caption="" dataSource="userid" width="43px">
-            <r:checkBox dataSource="requestScope.userGroups[${rowIndex}].userid"
-             			value="${!empty requestScope.userGroups[rowIndex].userid ? param['userid'] : ''}"
-             			boolValues="|${param['userid']}"/>
-            <r:hidden dataSource="requestScope.userGroups[${rowIndex}].domainId"/>
+        <r:column caption="" dataSource="userId" width="43px">
+            <r:checkBox dataSource="requestScope.userGroups[${rowIndex}].userId"
+             			value="${!empty requestScope.userGroups[rowIndex].userId ? param['userId'] : ''}"
+             			boolValues="|${param['userId']}"/>
             <r:hidden dataSource="requestScope.userGroups[${rowIndex}].groupId"/>
-            <r:hidden dataSource="requestScope.userGroups[${rowIndex}].createdBy"/>
-            <r:hidden dataSource="requestScope.userGroups[${rowIndex}].createdDts"/>
+            <r:hidden dataSource="requestScope.userGroups[${rowIndex}].userGroupId"/>
         </r:column>
         <r:column caption="Group Name" dataSource="groupName" width="14em">
-            ${rowData.lineageIcons}${rowData.groupName}
+            ${rowData.treeNode.lineageIcons}${rowData.groupName}
         </r:column>
         <r:column caption="Assigned By" dataSource="createdBy" width="11em"/>
         <r:column caption="Assigned On" dataSource="createdDts" width="11em"/>
@@ -40,7 +38,7 @@ limitations under the License.
         <r:button type="save" formSubmit="true"/>
         <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
     </r:dataGrid>
-    <input type="hidden" name="userid" id="userid" value="${param['userid']}"/>
+    <input type="hidden" name="userId" id="userId" value="${param['userId']}"/>
     <input type="hidden" name="domainId" id="domainId" value="${param['domainId']}"/>
 </r:form>
 <div class="jbreak"></div>

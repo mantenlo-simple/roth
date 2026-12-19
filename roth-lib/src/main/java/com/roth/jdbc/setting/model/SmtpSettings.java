@@ -24,11 +24,23 @@ public class SmtpSettings extends BaseSettings {
 	public String getPassword() { return getValue("password"); }
 	public void setPassword(String password) { setValue("password", password); }
 	
+	public String getClientId() { return getValue("clientId"); }
+	public void setClientId(String smtpClientId) { setValue("clientId", smtpClientId); }
+	
+	public String getSecret() { return getValue("secret"); }
+	public void setSecret(String secret) { setValue("secret", secret); }
+	
+	public String getTokenServerUrl() { return getValue("tokenServerUrl"); }
+	public void setTokenServerUrl(String tokenServerUrl) { setValue("tokenServerUrl", tokenServerUrl); }
+	
 	public Integer getMode() { return Data.strToInteger(getValue("mode")); }
 	public void setMode(Integer mode) { setValue("mode", Data.integerToStr(mode)); }
 	
 	public String getFrom() { return getValue("from"); }
 	public void setFrom(String from) { setValue("from", from); }
+	
+	public String getAppPassword() { return getValue("appPassword"); }
+	public void setAppPassword(String appPassword) { setValue("appPassword", appPassword); }
 	
 	public String getKeyStoreInstance() { return getValue("keyStoreInstance"); }
 	public void setKeyStoreInstance(String keyStoreInstance) { setValue("keyStoreInstance", keyStoreInstance); }

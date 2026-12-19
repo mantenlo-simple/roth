@@ -15,6 +15,8 @@ public enum DataType {
 	INT (Integer.class, new Class<?>[] { Byte.class, Short.class }),
 	BIGINT (Long.class, new Class<?>[] { Byte.class, Short.class, Integer.class }),
 	DECIMAL (Double.class, new Class<?>[] { Double.class }),
+	FLOAT (Float.class, new Class<?>[] { Float.class }),
+	DOUBLE (Float.class, new Class<?> [] { Double.class }),
 	CHAR (String.class, null),
 	VARCHAR (String.class, null),
 	LONGVARCHAR (String.class, null),
@@ -35,6 +37,10 @@ public enum DataType {
 	
 	public boolean isCompatible(Class<?> testClass) {
 		return typeClass.equals(testClass) || (compatibility != null && Data.in(testClass, compatibility));
+	}
+	
+	public boolean isNumberType() {
+		return Data.in(typeClass, new Class<?>[] {Byte.class, Short.class, Integer.class, Long.class, Double.class, Float.class});
 	}
 	
 	/**

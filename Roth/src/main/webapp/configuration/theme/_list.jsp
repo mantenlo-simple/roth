@@ -22,19 +22,6 @@ limitations under the License.
 
 <r:dataGrid id="themeListTable" dataSource="requestScope.themes"
             containerId="themelist" action="/Theme/load?_method=AJAX" dialogCaption="Theme|Theme &amp;quot;{themeName}&amp;quot;"
-            onOpen="var mixedMode = {
-				        name: 'htmlmixed',
-				        scriptTypes: [{matches: /\/x-handlebars-template|\/x-mustache/i, mode: null},
-				                      {matches: /(text|application)\/(x-)?vb(a|script)/i, mode: 'vbscript'}]
-				    };
-				    setTimeout(() => {
-					    editorc = CodeMirror.fromTextArea(_$('copyrightName'), {mode: mixedMode, tabMode: 'indent', lineNumbers: true});
-	                    editorc.setSize('100%', '4em');
-	                    editorc.refresh();
-	                    editorh = CodeMirror.fromTextArea(_$('customHtml'), {mode: mixedMode, tabMode: 'indent', lineNumbers: true});
-                    	editorh.setSize('100%', 304);
-				    }, 100);
-                    Roth.getDialog('wait').hide();"
             columnMoving="true" columnSizing="true" sorting="true" searching="true"
             rowSelect="true" height="calc(100% - ${rf:mobile(pageContext) ? 68 : 41}px)" width="100%" exporting="true">
     <r:column caption="ID" dataSource="themeId" width="60" key="true"/>
@@ -52,6 +39,6 @@ ${rf:mobile(pageContext) ? '<span>' : ''}
                                      return false;
                                  }
                                  window.open(contextRoot + '/Theme/exportTheme?' + row.getAttribute('key'), '_blank');" style="margin-left: 16px;"/>
-<r:button type="import" onClick="Roth.getDialog('import').file('Import Theme', 'Import', 'upload', '/Theme/importTheme', 'File', 'source', '.thm', 'import', 'Roth.ajax.messageCallback(request); refreshThemes();');"/>
+<r:button type="import" onClick="Roth.getDialog('import').file('Import Theme', 'Import', 'upload', '/Theme/importTheme', 'File', 'source', '.json', 'import', 'refreshThemes();');"/>
 ${rf:mobile(pageContext) ? '</span>' : ''}
 <div class="jbreak"></div>

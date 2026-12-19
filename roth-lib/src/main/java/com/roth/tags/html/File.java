@@ -22,6 +22,7 @@ public class File extends InputTag {
 
 	public void setAccept(String accept) { setValue("_accept", accept); }
 	public void setFilenameDataSource(String filenameDataSource) { setValue("_filenamedatasource", filenameDataSource); }
+	public void setMultiple(Boolean multiple) { setValue("_multiple", multiple); }
 	
 	public int doEndTag() throws JspException {
 		MobiScroll mobiScroll = (MobiScroll)findAncestorWithClass(this, MobiScroll.class);
@@ -30,6 +31,9 @@ public class File extends InputTag {
 		String valueFilename = (String)getDataSourceValue("_filenamedatasource");
 		boolean ro = isReadOnly(); removeValue("readonly");
 		if (ro) setValue("readonly", "readonly");
+		boolean multiple = getBooleanValue("_multiple", false);
+		if (multiple)
+			setValue("multiple", "multiple");
 		println(getFile(getId(), (String)getValue("_datasource"), (String)getValue("_accept"), (String)getValue("_filenamedatasource"), valueFilename, (String)getValue("_label"), null, (String)getValue("_width"), this.getHTMLAttributes()));
 		release();
 		return EVAL_PAGE;

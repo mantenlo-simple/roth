@@ -16,36 +16,33 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 import com.roth.jdbc.annotation.JdbcTable;
 import com.roth.jdbc.model.StateBean;
+import com.roth.jdbc.model.SubAuditBean;
 
 @JdbcTable(name = "portlet_role",
-           primaryKeyColumns = {"portlet_id", "role_name"})
-public class PortletRoleBean implements Serializable, StateBean {
+           primaryKeyColumns = {"portlet_role_id"})
+public class PortletRoleBean extends SubAuditBean implements Serializable, StateBean {
     private static final long serialVersionUID = 1L;
 
+    private Long portletRoleId;
     private Long portletId;
-    private String roleName;
-    private String createdBy;
-    private LocalDateTime createdDts;
-    
-    public Long getPortletId() { return portletId; }
+    private Long roleId;
+
+    public Long getPortletRoleId() { return portletRoleId; }
+	public void setPortletRoleId(Long portletRoleId) { this.portletRoleId = portletRoleId; }
+	
+	public Long getPortletId() { return portletId; }
     public void setPortletId(Long portletId) { this.portletId = portletId; }
 
-    public String getRoleName() { return roleName; }
-    public void setRoleName(String roleName) { this.roleName = roleName; }
-
-    public String getCreatedBy() { return createdBy; }
-    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
-
-    public LocalDateTime getCreatedDts() { return createdDts; }
-    public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
-    
+    public Long getRoleId() { return roleId; }
+	public void setRoleId(Long roleId) { this.roleId = roleId; }
+	
     @Override
     public boolean isNew() { 
-    	boolean result = createdDts == null; 
+    	boolean result = portletRoleId == null;
+    	setAudit(result);
     	return result; 
     }
 }

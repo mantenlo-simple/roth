@@ -32,6 +32,7 @@ import com.roth.portal.model.MenuItem;
 import com.roth.portal.model.Theme;
 import com.roth.portal.util.Portal;
 import com.roth.portal.util.StaticTheme;
+import com.roth.realm.RothPrincipal;
 import com.roth.tags.el.Resource;
 
 import jakarta.servlet.ServletContext;
@@ -51,7 +52,6 @@ public class Portlet extends Page {
 	private String usermenu;
 	private String portletTitle;
 	private String portletUri;
-	private String pdtid;
 	
 	// Attributes
 	public void setCaption(String caption) { setValue("caption", caption); }
@@ -76,7 +76,16 @@ public class Portlet extends Page {
 	
 	@Override
 	public int doStartTag() throws JspException {
-		className = "portlet-body";
+		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
+		RothPrincipal principal = (RothPrincipal)request.getUserPrincipal();
+		//desktopId = Data.strToLong(request.getHeader("Roth-Desktop-Id"));
+		//if (desktopId == null)
+		String desktopHeader = request.getHeader("Roth-Desktop");
+		Log.logDebug("Roth-Desktop header: %s".formatted(Data.nvl(desktopHeader, "[not set]")), null, "Portlet.doStartTag");
+		if (desktopHeader != null)
+			try { setDesktopId(new Portal().getDesktopId(desktopHeader)); }
+			catch (SQLException e) { Log.logException(e, getDomainUsername()); }
+		setClassName("portlet-body");
 		int result = super.doStartTag();
 		getVersion();
 		getCopyright();
@@ -87,12 +96,13 @@ public class Portlet extends Page {
 		}
 		String header = Data.nvl(desktop.getTheme().getCustomHeaderHtml(), defTheme.getCustomHeaderHtml());
 		println(header.replaceAll(Data.getULRegEx("<desktoptitle/>"), Data.evl(desktop.getDesktopTitle(), "&nbsp;"))
-				      .replaceAll(Data.getULRegEx("<menu/>"), Data.nvl(menu))
-				      .replaceAll(Data.getULRegEx("<usermenu/>"), Data.nvl(usermenu))
-				      .replaceAll(Data.getULRegEx("<portlettitle/>"), Data.evl(portletTitle, "&nbsp;"))
-				      .replaceAll(Data.getULRegEx("<links/>"), links)
-				      .replaceAll(Data.getULRegEx("<copyright/>"), copyright)
-				      .replaceAll(Data.getULRegEx("<version/>"), version));
+					  .replaceAll(Data.getULRegEx("<menu/>"), Data.nvl(menu))
+					  .replaceAll(Data.getULRegEx("<usermenu/>"), Data.nvl(usermenu))
+					  .replaceAll(Data.getULRegEx("<portlettitle/>"), Data.evl(portletTitle, "&nbsp;"))
+					  .replaceAll(Data.getULRegEx("<links/>"), links)
+					  .replaceAll(Data.getULRegEx("<copyright/>"), copyright)
+					  .replaceAll(Data.getULRegEx("<version/>"), version)
+					  .replaceAll(Data.getULRegEx("<avatar/>"), getPortalRoot() + (principal == null ? "/images/avatars/0000.webp" : principal.getUserImage())));
 		
 		//if (desktop.getTheme().getThemeId() == null)
 		if (Data.isEmpty(portletUri))
@@ -110,8 +120,8 @@ public class Portlet extends Page {
 	public int doEndTag() throws JspException {
 		String footer = Data.nvl(desktop.getTheme().getCustomFooterHtml(), defTheme.getCustomFooterHtml());
 		println(footer.replaceAll(Data.getULRegEx("<links/>"), links)
-				      .replaceAll(Data.getULRegEx("<copyright/>"), copyright)
-			          .replaceAll(Data.getULRegEx("<version/>"), version));
+					  .replaceAll(Data.getULRegEx("<copyright/>"), copyright)
+					  .replaceAll(Data.getULRegEx("<version/>"), version));
 		menu = null;
 		return super.doEndTag();
 	}
@@ -124,23 +134,25 @@ public class Portlet extends Page {
 	@Override
 	protected Theme getTheme() {
 		portletTitle = "";
+		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
 		String servletPath = (getValue("servletPath") == null) ? "default" : (String)getValue("servletPath"); 
-		portletUri = (servletPath.equals("default")) ? servletPath : ((HttpServletRequest)pageContext.getRequest()).getContextPath() + servletPath;
+		portletUri = (servletPath.equals("default")) ? servletPath : request.getContextPath() + servletPath;
 		
-        pdtid = pageContext.getRequest().getParameter("_pdtid");
 		Desktop[] d = null;
 		try {
 			Portal p = new Portal();
-			d = p.getDesktops(portletUri, userid, Data.strToInteger(pdtid));
+			d = p.getDesktops(portletUri, getUserId(), getDesktopId());
 		}
-		catch (SQLException e) { Log.logException(e, userid); }
+		catch (SQLException e) { Log.logException(e, getDomainUsername()); }
 		desktop = ((d == null) || (d.length == 0)) ? new Desktop() : d[0];
-		desktop.setHostname(hostname);
-		desktop.setMobile(((HttpServletRequest)pageContext.getRequest()).getHeader("User-Agent").indexOf("Mobi") != -1);
+		if (desktop.getDesktopId() != null)
+			setDesktopId(desktop.getDesktopId().longValue());
+		desktop.setHostname(getHostname());
 		
+		desktop.setMobile(request.getHeader("User-Agent").indexOf("Mobi") != -1);
 		String staticTheme = null;
-		try { staticTheme = StaticTheme.getTheme(pageContext.getServletContext().getRealPath("/"), hostname); }
-		catch (Exception e) { Log.logException(e, userid); }
+		try { staticTheme = StaticTheme.getTheme(pageContext.getServletContext().getRealPath("/"), getHostname()); }
+		catch (Exception e) { Log.logException(e, getDomainUsername()); }
 		defTheme = new Theme();
 		defTheme.parseStaticTheme(staticTheme);
 				
@@ -227,40 +239,42 @@ public class Portlet extends Page {
 		String title = context.getServletContextName() + " ";
 		String extVersion = "appVersion=" + context.getServletContextName() + "%20";
 		try {
-		    Properties prop = new Properties();
-		    prop.load(context.getResourceAsStream("/META-INF/MANIFEST.MF"));
-		    version += prop.getProperty("Specification-Version", "0.0");
-		    title += prop.getProperty("Implementation-Version", "0.0.0");
-		    extVersion += prop.getProperty("Implementation-Version", "0.0.0");
-		    extVersion += "&appCopyright=" + prop.getProperty("Implementation-Copyright", "");
+			Properties prop = new Properties();
+			prop.load(context.getResourceAsStream("/META-INF/MANIFEST.MF"));
+			version += prop.getProperty("Specification-Version", "0.0");
+			title += prop.getProperty("Implementation-Version", "0.0.0");
+			extVersion += prop.getProperty("Implementation-Version", "0.0.0");
+			extVersion += "&appCopyright=" + prop.getProperty("Implementation-Copyright", "");
 		}
 		catch (IOException e) { version += "0.0"; extVersion += "0.0"; }
 		try {
-		    Properties prop = new Properties();
-		    String c = Portlet.class.getSimpleName() + ".class";
-		    String cp = Portlet.class.getResource(c).toString();
-		    String mp = cp.substring(0, cp.lastIndexOf("!") + 1) + "/META-INF/MANIFEST.MF";
-		    prop.load(new URI(mp).toURL().openStream());
-		    //prop.load(Paths.get(mp).toUri().toURL().openStream());
-		    
-		    
-		    //version += " / ";
-		    //version += prop.getProperty("Extension-Name", "") + " ";
-		    //version += prop.getProperty("Specification-Version", "0.0");
-		    extVersion += "&libVersion=";
-		    extVersion += prop.getProperty("Extension-Name", "") + "%20";
-		    extVersion += prop.getProperty("Implementation-Version", "0.0.0");
+			Properties prop = new Properties();
+			String c = Portlet.class.getSimpleName() + ".class";
+			String cp = Portlet.class.getResource(c).toString();
+			String mp = cp.substring(0, cp.lastIndexOf("!") + 1) + "/META-INF/MANIFEST.MF";
+			prop.load(new URI(mp).toURL().openStream());
+			//prop.load(Paths.get(mp).toUri().toURL().openStream());
+			
+			
+			//version += " / ";
+			//version += prop.getProperty("Extension-Name", "") + " ";
+			//version += prop.getProperty("Specification-Version", "0.0");
+			extVersion += "&libVersion=";
+			extVersion += prop.getProperty("Extension-Name", "") + "%20";
+			extVersion += prop.getProperty("Implementation-Version", "0.0.0");
 		}
 		catch (IOException | URISyntaxException e) { /* eat it */ Log.logException(e, null); }
 	    return "<a href=\"javascript:Roth.execDialog('version', '/Roth/about.jsp', '" + extVersion + "', 'About Roth', 'info');void(0);\" title=\"" + title + "\">" + version + "</a>";
 	}
-	
+
+	/*
 	protected String getBind(String id, String uri) {
 		String _uri = Data.nvl(uri);
 		String pdtidParam = pdtid == null ? "" : ((_uri.contains("?")) ? "&" : "?") + "pdtid=" + pdtid;
 		if (_uri.startsWith("javascript:") || _uri.startsWith("/Roth")) pdtidParam = "";
 		return "menuBind['" + id + "'] = '" + _uri + pdtidParam + "';\n";
 	}
+	*/
 	
 	//protected String getDropMenu(String body) {
 	//	return getDiv("jmenudrop", body);
@@ -303,9 +317,45 @@ public class Portlet extends Page {
 	}
 	*/
 	
+	/*
+	private static final String CODEX = "ORBC9MA6qwdy5KIFfevcGmaLxJtUTjNhkX34SguiQb7z28Z1noWHDEr0slPVpY";
+	
+	private String encodeId(Long id) {
+		if (id == null)
+			return null;
+		long i = id;
+		StringBuilder result = new StringBuilder("");
+		while (i > 0) {
+			Long x = i % 62;
+			result.append(CODEX.charAt(x.intValue()));
+			i = i / 62;
+		}
+		return result.reverse().toString();
+	}
+	
+	private Long decodeId(String id) {
+		if (id == null)
+			return null;
+		long result = 0;
+		for (char c : id.toCharArray()) {
+			result = result * 62 + CODEX.indexOf(c);
+		}
+		return result;
+	}
+	*/
+	
+	/*
+	 * IMPORTANT: Modify this method to utilize the navigate function in rothutil.js to pass the desktopId as a custom header.
+	 */
 	protected String getMenuItem(MenuItem menuItem) {
 		String body = "";
 		String uri = menuItem.getPortletUri(); //escapePortletUri(menuItem.getPortletUri());
+		/*
+		if (uri != null) {
+			String pdtidParam = getDesktopId() == null ? "" : ((uri.contains("?")) ? "&" : "?") + ".=" + encodeId(getDesktopId());
+			uri += pdtidParam;
+		}
+		*/
 		String itemSeq = menuItem.getSequence().toString();
 		MenuItem p = menuItem.getParent();
 		
@@ -320,14 +370,14 @@ public class Portlet extends Page {
 		if ((menuItem.getPortletUri() != null) && menuItem.getPortletUri().equals(portletUri))
 			portletTitle = menuItem.getTitle();
 		
-		MenuItem[] items = menuItem.getMenuItems(userid);
+		MenuItem[] items = menuItem.getMenuItems(getUserId());
 		
 		if (items != null)
 			for (int i = 0; i < items.length; i++)
 				body += getMenuItem(items[i]);
 		
 		String dropMenu = Data.isEmpty(body) ? null : Menu.getDropMenu(body, false);
-		return com.roth.tags.html.MenuItem.getMenuItem(id, menuItem.getTitle(), null, dropMenu, 1, uri, null);
+		return com.roth.tags.html.MenuItem.getMenuItem(id, menuItem.getTitle(), null, dropMenu, 1, uri, null, desktop == null ? null : desktop.getDesktopName());
 	}
 	
 	/*
@@ -368,7 +418,7 @@ public class Portlet extends Page {
 			items = new MenuItem[0];
 		}
 		else {
-			items = (desktop.getBook() == null) ? null : desktop.getBook().getMenuItems(userid);
+			items = (desktop.getBook() == null) ? null : desktop.getBook().getMenuItems(getUserId());
 		}
 		
 		String body = "";
@@ -391,7 +441,7 @@ public class Portlet extends Page {
 	
 	protected String getUserItem(String id, String href, String caption, String iconName) {
 		//return getAnchor("juseritem", id, href, body);
-		return com.roth.tags.html.MenuItem.getMenuItem(id, caption, iconName, null, 1, href, null);
+		return com.roth.tags.html.MenuItem.getMenuItem(id, caption, iconName, null, 1, href, null, desktop.getDesktopName());
 	}
 	
 	/*
@@ -444,7 +494,7 @@ public class Portlet extends Page {
 			String menuLabel = desktop.getMobile() ? "<i class=\"fas fa-sign-in-alt\"></i>" : Resource.getString(pageContext, RESOURCE_PATH, "login");
 			String redirect = request.getRequestURI(); //  Util.registerPath("/Roth/index.jsp");
 			//usermenu = getDiv("jusermenu", null, getAnchor("juseritem", "pm_user", "javascript:doAuthentication('" + redirect + "');void(0);", menuLabel), "Roth.menu.doMouseOver(event);");
-			usermenu = com.roth.tags.html.MenuItem.getMenuItem("um_login", menuLabel, null, "javascript:doAuthentication('" + redirect + "');void(0);", null);
+			usermenu = com.roth.tags.html.MenuItem.getMenuItem("um_login", menuLabel, null, "javascript:doAuthentication('" + redirect + "');void(0);", null, desktop.getDesktopName());
 			usermenu = Menu.getMenu("usermenu", usermenu, true);
 		}
 		else {
@@ -468,7 +518,7 @@ public class Portlet extends Page {
 
 			//body = Menu.getDropMenu(body);
 			String menuIcon = desktop.getMobile() ? "user" : null;
-			String caption = desktop.getMobile() ? null : userid;
+			String caption = desktop.getMobile() ? null : getDomainUsername();
 			usermenu = Menu.getIconMenu("usermenu", menuIcon, caption, null, body, true, true); 
 		}
 	}

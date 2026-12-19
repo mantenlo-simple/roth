@@ -16,14 +16,19 @@ limitations under the License.
 package com.roth.jdbc.util;
 
 import java.io.Serializable;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 
 import com.roth.base.log.Log;
+import com.roth.base.util.Data;
+import com.roth.jdbc.annotation.JdbcEnum;
 
 /**
  * 
@@ -38,7 +43,7 @@ public class JdbcStatement implements Serializable {
 	private String mappedStatement;
 	private ArrayList<ParamNotation> mappedNotations; // Indexes or Names in order of appearance in statement
 	private boolean hasSqlNotations;
-	private String statement;
+	String statement;
 	private HashMap<String, Boolean> names;
 	
 	/**
@@ -89,6 +94,10 @@ public class JdbcStatement implements Serializable {
 	public boolean hasSqlNotations() { return hasSqlNotations; } 
 	
 	public PreparedStatement prepare(Connection conn) throws SQLException {
+		return prepare(conn, false);
+	}
+	
+	public PreparedStatement prepare(Connection conn, boolean returnGeneratedKeys) throws SQLException {
 		// Apply any "sql:" parameters
 		for (ParamNotation notation : mappedNotations) {
 			if (!notation.isSql())
@@ -97,7 +106,7 @@ public class JdbcStatement implements Serializable {
 		}
 		
 		// Prepare the statement
-		PreparedStatement ps = conn.prepareStatement(mappedStatement);
+		PreparedStatement ps = returnGeneratedKeys ? conn.prepareStatement(mappedStatement, Statement.RETURN_GENERATED_KEYS) : conn.prepareStatement(mappedStatement);
 
 		// Apply any non-"sql:" parameters
 		int index = 1;
@@ -171,8 +180,21 @@ public class JdbcStatement implements Serializable {
 	private void applyParameter(PreparedStatement ps, int index, Object parameter) throws SQLException {
 		if (parameter == null)
 			ps.setNull(index, 0);
-		else if (parameter.getClass().isEnum())
-			ps.setString(index, parameter.toString());
+		else if (parameter.getClass().isEnum()) {
+			JdbcEnum anno = Data.findAnnotation(parameter.getClass(), JdbcEnum.class);
+			if (anno != null) {
+				try {
+					String toStringMethodName = anno == null ? "toString" : anno.toStringMethodName();
+					Method method = Data.getDeclaredMethod(parameter.getClass(), toStringMethodName);
+					ps.setString(index, (String)method.invoke(parameter));
+				}
+				catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+					Log.logException(e, null);
+				}
+			}
+			else
+				ps.setString(index, parameter.toString());
+		}
 		/* // Confirm that this isn't needed before removing.  It looks like auto-boxing occurs and this section is never reached. 
 		else if (parameter.getClass().equals(boolean.class))
 			ps.setBoolean(index, (boolean)parameter);

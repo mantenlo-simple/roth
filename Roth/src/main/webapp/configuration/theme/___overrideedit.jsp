@@ -27,6 +27,7 @@ limitations under the License.
 	</c:if>
     <r:select label="Alternate Theme" dataSource="requestScope.themeOverride.altThemeId" optionsDataSource="${requestScope.themes}" width="${rf:mobile(pageContext) ? '100%' : '120px'}"/>
     
+    <r:hidden dataSource="requestScope.themeOverride.themeOverrideId"/>
     <r:hidden dataSource="requestScope.themeOverride.themeId" value="${param['themeId']}"/>
     <r:hidden dataSource="requestScope.themeOverride.updatedBy"/>
     <r:hidden dataSource="requestScope.themeOverride.updatedDts"/>

@@ -218,6 +218,7 @@ limitations under the License.
 				border-top: 0.1em solid rgba(0,142,0,0.8);
 				border-bottom: 0.1em solid rgba(0,142,0,0.8);
 				box-shadow: 0 0 0.5em silver;
+				z-index: 8;
 			}
 			
 			.menu * {
@@ -235,6 +236,7 @@ limitations under the License.
 				display: inline-block;
 				color: black; 
 				z-index: 5;
+				min-height: 32px;
 			}
 			.roth-menu > ul {
 				margin: 0;
@@ -306,7 +308,7 @@ limitations under the License.
 				position: absolute;
 				box-shadow: 1px 1px 3px black;
 				min-width: 100%;
-				z-index: 5;
+				z-index: 10;
 			}
 			.show > .roth-dropmenu {
 				visibility: visible;
@@ -367,7 +369,9 @@ limitations under the License.
 				background: #a8f8;
 			}
 
-			.right { float: right; }
+			.roth-iconmenu.right, .roth-menu.right { 
+				float: right; 
+			}
 			.right .roth-dropmenu {
 				right: 0;
 			}
@@ -390,4 +394,15 @@ limitations under the License.
 			.roth-dropmenu.icons .item-icon {
 				width: 1.8rem;
 				margin: 0 0.3rem 0 -0.4rem;
+			}
+			
+			.roth-avatar {
+				position: absolute;
+				top: 8px;
+				right: 10px;
+				text-align: right; 
+				z-index: 10;
+			}
+			.roth-avatar:hover {
+				filter: brightness(0.9);
 			}

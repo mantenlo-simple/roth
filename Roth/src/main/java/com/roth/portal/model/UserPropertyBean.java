@@ -16,30 +16,27 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 import com.roth.jdbc.annotation.JdbcTable;
+import com.roth.jdbc.model.AuditBean;
 import com.roth.jdbc.model.StateBean;
 
 @JdbcTable(name = "user_property",
-           primaryKeyColumns = {"userid", "domain_id", "property_name"})
-public class UserPropertyBean implements Serializable, StateBean {
+           primaryKeyColumns = {"user_property_id"},
+           alternateKeyColumns = {"user_id", "property_name"})
+public class UserPropertyBean extends AuditBean implements Serializable, StateBean {
     private static final long serialVersionUID = 1L;
 
-    private String userid;
-    private Long domainId;
+    private Long userPropertyId;
+    private Long userId;
     private String propertyName;
     private String propertyValue;
-    private String createdBy;
-    private LocalDateTime createdDts;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
 
-    public String getUserid() { return userid; }
-    public void setUserid(String userid) { this.userid = userid; }
-
-    public Long getDomainId() { return domainId; }
-	public void setDomainId(Long domainId) { this.domainId = domainId; }
+    public Long getUserPropertyId() { return userPropertyId; }
+	public void setUserPropertyId(Long userPropertyId) { this.userPropertyId = userPropertyId; }
+	
+	public Long getUserId() { return userId; }
+	public void setUserId(Long userId) { this.userId = userId; }
 	
 	public String getPropertyName() { return propertyName; }
     public void setPropertyName(String propertyName) { this.propertyName = propertyName; }
@@ -47,26 +44,10 @@ public class UserPropertyBean implements Serializable, StateBean {
     public String getPropertyValue() { return propertyValue; }
     public void setPropertyValue(String propertyValue) { this.propertyValue = propertyValue; }
 
-    public String getCreatedBy() { return createdBy; }
-	public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
-	
-	public LocalDateTime getCreatedDts() { return createdDts; }
-	public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
-	
-	public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
     @Override
     public boolean isNew() { 
-    	boolean result = createdDts == null; 
-    	updatedDts = LocalDateTime.now(); 
-    	if (result) {
-    		createdBy = updatedBy;
-    		createdDts = updatedDts;
-    	}
+    	boolean result = userPropertyId == null; 
+    	setAudit(result);
     	return result; 
     }
 }

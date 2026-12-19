@@ -77,7 +77,7 @@ public class Tabset extends ActionTag implements OptionTag {
 		//String onclick = option.getAction() == null ? String.format("Roth.tabset.setPage('%s', '%s');", getId(), option.getPageId())
 		//		       : String.format("Roth.tabset.setPage('%s', '%s', '%s');", getId(), option.getPageId(), option.getAction());
 		
-		String caption = String.format("<span>%s</span>", option.getCaption());
+		String caption = String.format("<span>%s</span>", localize(option.getCaption()));
 		String icon = getIcon(option.getIconName());
 		return getTab(index, getId(), option.getPageId(), caption, icon, option.getAction(), null, option.getSelected());
 	}

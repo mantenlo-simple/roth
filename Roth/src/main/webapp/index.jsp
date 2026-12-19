@@ -14,25 +14,17 @@ See the License for the specific language governing permissions and
 limitations under the License.
  --%>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@taglib uri="jakarta.tags.core" prefix="c"%>
 <%@taglib uri="jakarta.tags.functions" prefix="fn"%>
+<%@taglib uri="jakarta.tags.core" prefix="c"%>
+<%@taglib uri="jakarta.tags.fmt" prefix="fmt"%>
 <%@taglib uri="roth" prefix="r"%>
 <%@taglib uri="roth-functions" prefix="rf"%>
 
-<!-- ${rf:setResourcePath(pageContext, 'com/roth/resource/portal')} -->
+
 
 <r:portlet servletPath="/Home">
-    <script type="text/javascript" src="${portalRoot}/quill/quill.js"></script>
-    
-    <script type="text/javascript" src="${portalRoot}/js/rothdom.js"></script>
-    <script type="text/javascript">
-    	addEvent(window, "load", () => {
-			setTimeout(initCodeMirror);
-		});
-    </script>
-
     <c:choose>
-        <c:when test="${empty rf:getUserName(pageContext)}">
+        <c:when test="${empty rf:getUsername(pageContext)}">
             <c:if test="${empty theme.homeUri}">
                 <div style="width: 100%; text-align: right;">${rf:value(pageContext, 'notLoggedIn')}</div><br/>
             </c:if>
@@ -77,12 +69,9 @@ limitations under the License.
         </c:when>
         <c:otherwise>
       		<div style="height: 400px;">
-      			Welcome Home.
-      			<%--
-      			<r:button caption="Create a button" iconName="check" onClick="this.parentNode.appendChild(Elements.newButton({text: 'Try Me', iconName: 'ban', props: {href: '#', onclick: event => { alert('hello'); return false; }}}));"/>
-      			
-      			<r:button caption="Create a text box" iconName="check" onClick="this.parentNode.appendChild(Elements.newTextBox({text: 'A Label', width: '250px', props: {name: 'requestScope.object.field', value: 'someValue', onchange: (event) => { alert('I changed.'); }}}));"/>
-      			 --%>
+      			<r:text key="welcomeHome" resource="com/roth/resource/locale/labels">
+      				<r:textParam param="${rf:getUserFirstName(pageContext)}" />
+      			</r:text>
             </div>
         </c:otherwise>
     </c:choose>

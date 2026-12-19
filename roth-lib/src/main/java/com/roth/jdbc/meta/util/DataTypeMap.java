@@ -17,5 +17,5 @@ public interface DataTypeMap {
 	 * @param b
 	 * @return
 	 */
-	String toDbmsType(DataType dataType, Integer a, Integer b, boolean required, boolean autoIncrement);
+	String toDbmsType(DataType dataType, Integer a, Integer b, boolean required, boolean autoIncrement, String defaultValue);
 }

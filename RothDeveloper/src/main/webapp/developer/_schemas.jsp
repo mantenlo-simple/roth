@@ -125,6 +125,10 @@ limitations under the License.
 		              title="Create a Java Object from the selected table definition."
 		              onClick="Roth.getDialog('wait').wait();
 		                       Roth.execDialog('pojogen', '/RothDeveloper/Developer/abbreviated', _$v('tableParams'), 'Create Java Object', 'coffee', 'packageName', null, null, null, null, function() { _$v('className', camelcase(tableName) + 'Bean'); });"/>
+		    <r:button caption="JSON Metadata" iconName="file-code" 
+		              title="Create a JSON metadata file from the selected table definition."
+		              onClick="Roth.getDialog('wait').wait();
+		                       Roth.execDialog('metagen', '/RothDeveloper/Developer/metadata', _$v('tableParams'), 'Create JSON Metadata', 'file-code', 'packageName', null, null, null, null, function() { _$v('className', camelcase(tableName) + 'Bean'); });"/>
 		</c:if>
 		<r:break/>
    	</r:pane>

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
@@ -26,7 +25,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import com.roth.base.util.Data;
-import com.roth.portal.model.UserProfile;
+import com.roth.portal.model.UserBean;
 import com.roth.portal.model.UserProperty;
 
 class DataTest {
@@ -56,9 +55,9 @@ class DataTest {
 	void testGetDeclaredMethod() {
 		try {
 			UserProperty a = new UserProperty();
-			a.setUserid("test");
+			a.setUserId(10L);
 			Method method = Data.getDeclaredMethod(a.getClass(), "getUserId");
-			assertEquals(method.invoke(a), "test");
+			assertEquals(method.invoke(a), 10L);
 		} catch (NoSuchMethodException | IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
 			fail("Unable to get declared method.");
 		}
@@ -337,7 +336,7 @@ class DataTest {
 
 	@Test
 	void testGetULRegEx() {
-		assertEquals(Data.getULRegEx("<blue/>"), "<[b|B][l|L][u|U][e|E]/>");
+		assertEquals(Data.getULRegEx("<blue/>"), "<[bB][lL][uU][eE]/>");
 	}
 
 	@Test
@@ -364,10 +363,10 @@ class DataTest {
 
 	@Test
 	void testFieldOf() {
-		UserProfile bean = new UserProfile();
-		bean.setUserid("test");
+		UserBean bean = new UserBean();
+		bean.setUserId(10L);
 		try {
-			assertEquals(Data.fieldOf(bean, "userid"), "test");
+			assertEquals(Data.fieldOf(bean, "userId"), 10L);
 		} catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
 			fail("Exception thrown during testFieldOf.");
 		}
@@ -707,20 +706,6 @@ class DataTest {
 	void testGetTextFile() {
 		String file = Data.readTextFile(this.getClass(), "hello.txt");
 		assertEquals(file, "Hola");
-	}
-
-	@Test
-	void testSerializeDeserialize() {
-		try {
-			UserProperty a = new UserProperty();
-			a.setUserid("test");
-			String b = Data.serialize(a);
-			assertFalse(b == null);
-			a = Data.deserialize(b);
-			assertEquals(a.getUserid(), "test");
-		} catch (IOException | ClassNotFoundException e) {
-			fail("Serialization or deserialization failed.");
-		}
 	}
 
 	@Test

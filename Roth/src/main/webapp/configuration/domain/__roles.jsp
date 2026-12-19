@@ -26,7 +26,9 @@ limitations under the License.
             <r:checkBox dataSource="requestScope.domainRoles[${rowIndex}].domainId"
              			value="${!empty requestScope.domainRoles[rowIndex].domainId ? param['domainId'] : ''}"
              			boolValues="|${param['domainId']}"/>
+            <r:hidden dataSource="requestScope.domainRoles[${rowIndex}].domainRoleId"/>
             <r:hidden dataSource="requestScope.domainRoles[${rowIndex}].domainName"/>
+            <r:hidden dataSource="requestScope.domainRoles[${rowIndex}].roleId"/>
             <r:hidden dataSource="requestScope.domainRoles[${rowIndex}].roleName"/>
             <r:hidden dataSource="requestScope.domainRoles[${rowIndex}].createdBy"/>
             <r:hidden dataSource="requestScope.domainRoles[${rowIndex}].createdDts"/>

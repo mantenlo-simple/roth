@@ -26,7 +26,7 @@ limitations under the License.
 <c:set var="src">src="${pageContext.servletContext.contextPath}/profile/index.js"</c:set>
 <div id="pwdscriptcontainer" ${src}></div>
 <r:form action="/AuthenticationServlet/${action}" method="AJAX" onAjaxResponse="pwdAjaxResponse(request)" onAjaxError="pwdAjaxError(request, ${requestScope.forgotten})">
-    <r:textBox id="userid" dataSource="userid" label="Username"/>
+    <r:textBox id="username" dataSource="username" label="Username"/>
     <r:break/>
     <r:textBox id="${name}" dataSource="${name}" label="${label}" password="true"/>
     <r:break/>

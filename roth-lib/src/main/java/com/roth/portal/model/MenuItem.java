@@ -16,7 +16,6 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.sql.SQLException;
 
 import com.roth.base.log.Log;
@@ -25,50 +24,51 @@ import com.roth.portal.util.Portal;
 public class MenuItem implements Serializable {
 	private static final long serialVersionUID = 5310939424173003714L;
 
-	private String _itemType;
-	private BigDecimal _bookId;
-	private String _title;
-	private String _portletUri;
-	private BigDecimal _sequence;
-	private MenuItem[] _menuItems;
-	private MenuItem _parent;
+	private String itemType;
+	private Long bookId;
+	private String title;
+	private String portletUri;
+	private Long sequence;
+	private MenuItem[] menuItems;
+	private MenuItem parent;
 	
 	private boolean _menuItemsLoaded;
 
-	public String getItemType() { return _itemType; }
-	public void setItemType(String itemType) { _itemType = itemType; }
+	public String getItemType() { return itemType; }
+	public void setItemType(String itemType) { this.itemType = itemType; }
 	
-	public BigDecimal getBookId() { return _bookId; }
-	public void setBookId(BigDecimal bookId) { _bookId = bookId; }
+	public Long getBookId() { return bookId; }
+	public void setBookId(Long bookId) { this.bookId = bookId; }
 	
-	public String getTitle() { return _title; }
-	public void setTitle(String title) { _title = title; }
+	public String getTitle() { return title; }
+	public void setTitle(String title) { this.title = title; }
 	
-	public String getPortletUri() { return _portletUri; }
-	public void setPortletUri(String portletUri) { _portletUri = portletUri; }
+	public String getPortletUri() { return portletUri; }
+	public void setPortletUri(String portletUri) { this.portletUri = portletUri; }
 	
-	public BigDecimal getSequence() { return _sequence; }
-	public void setSequence(BigDecimal sequence) { _sequence = sequence; }	
+	public Long getSequence() { return sequence; }
+	public void setSequence(Long sequence) { this.sequence = sequence; }	
 	
-	public MenuItem[] getMenuItems(String userid) {
-		if (_bookId == null) return null;
+	public MenuItem[] getMenuItems(Long userId) {
+		if (bookId == null) 
+			return null;
 		
 		if (!_menuItemsLoaded) {
 			try {
 				Portal p = new Portal();
-				_menuItems = p.getMenuItems(_bookId, userid); 
+				menuItems = p.getMenuItems(bookId, userId); 
 			}
 			catch (SQLException e) { Log.logException(e, null); }
 			_menuItemsLoaded = true;
 		}
 		
-		if (_menuItems != null)
-			for (int i = 0; i < _menuItems.length; i++)
-				_menuItems[i].setParent(this);
+		if (menuItems != null)
+			for (int i = 0; i < menuItems.length; i++)
+				menuItems[i].setParent(this);
 		
-		return _menuItems; 
+		return menuItems; 
 	}
 	
-	public MenuItem getParent() { return _parent; }
-	public void setParent(MenuItem parent) { _parent = parent; }
+	public MenuItem getParent() { return parent; }
+	public void setParent(MenuItem parent) { this.parent = parent; }
 }

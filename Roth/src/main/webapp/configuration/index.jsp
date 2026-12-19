@@ -23,20 +23,10 @@ limitations under the License.
 <r:jspSecurity rolesAllowed="PortalAdmin,SecurityAdmin,DomainAdmin"/>
 
 <r:portlet servletPath="/configuration/index.jsp" themeId="${requestScope.previewThemeId}">
-<%-- 
-	<link rel="stylesheet" href="${contextRoot}/codemirror/codemirror.css">
-	<script src="${contextRoot}/codemirror/codemirror.js"></script>
-	<script src="${contextRoot}/codemirror/xml.js"></script>
-	<script src="${contextRoot}/codemirror/javascript.js"></script>
-	<script src="${contextRoot}/codemirror/css.js"></script>
-	<script src="${contextRoot}/codemirror/vbscript.js"></script>
-	<script src="${contextRoot}/codemirror/htmlmixed.js"></script>
---%>
     <c:set var="tabpage" value="${!empty requestScope.tabpage ? requestScope.tabpage : rf:isUserInRole(pageContext, 'SecurityAdmin') or rf:isUserInRole(pageContext, 'DomainAdmin') ? 'user' : 'portlet'}"/>
     <script type="text/javascript">
         <jsp:include page="_index.js"/>
         addEvent(window, 'load', function() { getList('${tabpage}list'); document.getElementById('${tabpage}list').style.display = 'block'; });
-        setTimeout(initCodeMirror);
     </script>
 
     <r:tabset onSelect="Roth.getDialog('wait').wait(); Roth.tabset.getPage(this, '_method=AJAX')">

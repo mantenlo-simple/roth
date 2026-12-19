@@ -15,19 +15,15 @@ limitations under the License.
  */
 package com.roth.base.util;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
-import java.io.Serializable;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.InvocationTargetException;
@@ -35,7 +31,13 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URLDecoder;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -57,7 +59,6 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Collections;
@@ -75,8 +76,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
 
 import javax.management.MBeanServer;
 import javax.management.MBeanServerFactory;
@@ -90,8 +89,8 @@ import javax.naming.NamingException;
 import org.apache.tika.Tika;
 import org.apache.tomcat.util.http.fileupload.IOUtils;
 
-import com.google.common.base.Charsets;
 import com.roth.base.log.Log;
+import com.roth.jdbc.annotation.JdbcEnum;
 import com.roth.jdbc.util.DbmsType;
 import com.roth.tags.el.Util;
 
@@ -119,6 +118,8 @@ public final class Data {
 	public static final String JSON_DATETIME = "yyyy-MM-dd'T'HH:mm:ss";
 	
 	public static final String ROTH_TEMP = "rothTemp";
+	
+	private static final Tika TIKA = new Tika();
 	
 	private Data() {}
 	
@@ -163,7 +164,11 @@ public final class Data {
 	}
 	
 	/**
-	 * Get the named declared method from the class.  If it doesn't exist, get the named non-bridge inherited method.
+	 * Get the named declared method from the class.  If it doesn't exist, get the named non-bridge inherited method.<br/>
+	 * Note: this method is case-insensitive, meaning that if the method name is "getName", then "getname" will also match.
+	 * If multiple methods match, then the first match will be returned.  The reason for this is that the some field names
+	 * may contain acronyms (e.g. "getURL"), and it is desirable to be able to call these methods without having to worry
+	 * about the case of the letters.
 	 * @param object
 	 * @param name
 	 * @return
@@ -171,18 +176,14 @@ public final class Data {
 	 */
 	public static Method getDeclaredMethod(Class<?> clazz, String name) throws NoSuchMethodException {
 		Method[] methods = clazz.getDeclaredMethods();
-		
-		for (int i = 0; i < methods.length; i++)
-			if (methods[i].getName().equalsIgnoreCase(name))
-				return methods[i];
-		
+		for (Method method : methods)
+			if (method.getName().equalsIgnoreCase(name))
+				return method;
 		// If not found in the declared methods, look for any inherited methods.
 		methods = clazz.getMethods();
-		
-		for (int i = 0; i < methods.length; i++)
-			if (methods[i].getName().equalsIgnoreCase(name) && !methods[i].isBridge())
-				return methods[i];
-		
+		for (Method method : methods)
+			if (method.getName().equalsIgnoreCase(name) && !method.isBridge())
+				return method;
 		throw new NoSuchMethodException();
 	}
 	
@@ -195,7 +196,7 @@ public final class Data {
 	public static boolean isProtected(Executable source) { return (getModifiers(source) & Modifier.PROTECTED) == Modifier.PROTECTED; }
 	public static boolean isPrivate(Executable source) { return (getModifiers(source) & Modifier.PRIVATE) == Modifier.PRIVATE; }
 	public static boolean isStatic(Executable source) { return (getModifiers(source) & Modifier.STATIC) == Modifier.STATIC; }
-	public static boolean isSyncrhonized(Executable source) { return (getModifiers(source) & Modifier.SYNCHRONIZED) == Modifier.SYNCHRONIZED; }
+	public static boolean isSynchronized(Executable source) { return (getModifiers(source) & Modifier.SYNCHRONIZED) == Modifier.SYNCHRONIZED; }
 	public static boolean isAbstract(Executable source) { return (getModifiers(source) & Modifier.ABSTRACT) == Modifier.ABSTRACT; }
 
 	
@@ -253,14 +254,17 @@ public final class Data {
 	 * @throws IOException
 	 */
 	public static void writeFile(String filepath, InputStream inputStream) throws IOException {
-		mkdir(filepath.substring(0, filepath.lastIndexOf('/')));
-		File targetFile = new File(filepath);
-	    try (OutputStream outputStream = new FileOutputStream(targetFile)) {
-		    byte[] buffer = new byte[8 * 1024];
-		    int bytesRead;
-		    while ((bytesRead = inputStream.read(buffer)) != -1)
-		    	outputStream.write(buffer, 0, bytesRead);
-		    IOUtils.closeQuietly(outputStream);
+		Path target = Paths.get(filepath);
+	    Path parent = target.getParent();
+	    if (parent != null) {
+	        Files.createDirectories(parent);
+	    }
+	    try (OutputStream outputStream = Files.newOutputStream(target)) {
+	        byte[] buffer = new byte[8 * 1024];
+	        int bytesRead;
+	        while ((bytesRead = inputStream.read(buffer)) != -1) {
+	            outputStream.write(buffer, 0, bytesRead);
+	        }
 	    }
 	}
 	
@@ -368,9 +372,11 @@ public final class Data {
 			throw new IllegalArgumentException("The value parameter cannot be null.");
 		String c = null;
 		for (T v : value) {
-			if (c == null && v != null)
+			if (v == null)
+				continue;
+			if (c == null)
 				c = v.getClass().getCanonicalName();
-			if (c != null && !v.getClass().getCanonicalName().equals(c))
+			else if (!v.getClass().getCanonicalName().equals(c))
 				throw new IllegalArgumentException("All value parameters must be the same type.");
 		}
 		T result = source;
@@ -587,37 +593,36 @@ public final class Data {
 	 * @return
 	 */
 	public static boolean isNumeric(String source) {
-		return source == null ? false : source.matches("^(-|)[0-9]+(.[0-9]+|)$");
-		/*
+		if (source == null)
+			return false;
 		try {
-			@SuppressWarnings("unused")
-			double x = Double.parseDouble(source);
+			Double.parseDouble(source);
 			return true;
 		}
-		catch (Exception e) {
+		catch (NumberFormatException e) {
 			return false;
 		}
-		*/
 	}
 	
 	/**
 	 * Gets a case-insensitive form of the source regex expression.<br>
-	 * Example: getULRegEx("&lt;blue/&gt;") returns "&lt;[b|B][l|L][u|U][e|E]/&gt;".
+	 * Example: getULRegEx("&lt;blue/&gt;") returns "&lt;[bB][lL][uU][eE]/&gt;".
 	 * @param source
 	 * @return the case-insensitive form of source
 	 */
 	public static String getULRegEx(String source) {
-		StringBuilder result = new StringBuilder("");
-		
-		for (int i = 0; i < source.length(); i++) {
-			if (isAlpha(source.charAt(i)))
-			    result.append("[" + source.substring(i, i + 1).toLowerCase() + "|"
-			                  + source.substring(i, i + 1).toUpperCase() + "]");
-			else
-				result.append(source.charAt(i));
-		}
-		
-		return result.toString();
+		StringBuilder result = new StringBuilder();
+	    for (int i = 0; i < source.length(); i++) {
+	        char ch = source.charAt(i);
+	        if (isAlpha(ch)) {
+	            String lower = String.valueOf(ch).toLowerCase(Locale.ROOT);
+	            String upper = String.valueOf(ch).toUpperCase(Locale.ROOT);
+	            result.append('[').append(lower).append(upper).append(']');
+	        } else {
+	            result.append(ch);
+	        }
+	    }
+	    return result.toString();
 	}
 	
 	/**
@@ -850,6 +855,17 @@ public final class Data {
 	public static String obj2SQLStr(DbmsType dbName, Object source, boolean like) {
 		if (source == null)
 			return "NULL";
+		JdbcEnum anno = findAnnotation(source.getClass(), JdbcEnum.class);
+		if (anno != null) {
+			try {
+				String toStringMethodName = anno == null ? "toString" : anno.toStringMethodName();
+				Method method = Data.getDeclaredMethod(source.getClass(), toStringMethodName);
+				return "'" + sqlEscape(dbName, (String)method.invoke(source), like) + "'";
+			}
+			catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+				Log.logException(e, null);
+			}
+		}
 		if (source.getClass().isArray() || source instanceof Collection) {
 			@SuppressWarnings("unchecked")
 			Stream<Object> stream = source.getClass().isArray() ? Arrays.stream((Object[])source) : ((Collection<Object>)source).stream();
@@ -1497,7 +1513,7 @@ public final class Data {
     public static String join(String[] source, String delimiter) {
 		return join(source, delimiter, false);
 	}
-	
+    
     public static String join(String[] source, String delimiter, boolean parameterize) {
 		if (source == null) return null;
 		StringBuilder result = new StringBuilder("");
@@ -1505,7 +1521,7 @@ public final class Data {
 			result.append(((i > 0) ? delimiter : "") + ((!parameterize) ? source[i] : "{" + /*source[i].replace("_", "")*/camelcase(source[i]) + "}"));
 		return result.toString();
 	}
-	
+
     public static String exJoin(String[] source, String delimiter, boolean numeric) {
     	if (source == null) return null;
 		StringBuilder result = new StringBuilder("");
@@ -1522,15 +1538,26 @@ public final class Data {
 		return result.toString();
 	}
 	
-    public static String[] minus(String[] source, String[] subset) {
-    	Arrays.sort(subset);
-		String[] result = new String[source.length - subset.length];
-		int x = 0;
+    public static <T> String sqlList(DbmsType dbName, T[] source) {
+    	if (source == null) return null;
+		StringBuilder result = new StringBuilder("");
 		for (int i = 0; i < source.length; i++) {
-			if (Arrays.binarySearch(subset, source[i]) < 0)
-				result[x++] = source[i];
+			result.append(((i > 0) ? ", " : "") + obj2SQLStr(dbName, source[i]));
 		}
-		return result;
+		return result.toString();
+	}
+    
+    public static String[] minus(String[] source, String[] subset) {
+    	if (source == null) return null;
+        if (subset == null || subset.length == 0) return Arrays.copyOf(source, source.length);
+        Set<String> excluded = new HashSet<>(Arrays.asList(subset));
+        List<String> out = new ArrayList<>();
+        for (String s : source) {
+            if (!excluded.contains(s)) {
+                out.add(s);
+            }
+        }
+        return out.toArray(new String[0]);
 	}
     
 	public static int complexHashCode(Object ... values) {
@@ -1658,13 +1685,54 @@ public final class Data {
 	}
 	
 	/**
+	 * Get a list of files found at the specified path.
+	 * @param path
+	 * @return
+	 * @throws IOException
+	 * @throws URISyntaxException 
+	 */
+	public static Set<String> getFileList(String path, Class<?> contextClass) throws IOException, URISyntaxException {
+		URI uri = contextClass.getClassLoader().getResource(path).toURI();
+        Path myPath;
+        // If the resource is inside a JAR, we must initialize a FileSystem
+        if (uri.getScheme().equals("jar")) {
+            FileSystem fileSystem = FileSystems.newFileSystem(uri, Collections.emptyMap());
+            myPath = fileSystem.getPath(path);
+        } else {
+            myPath = Paths.get(uri);
+        }
+        // Walk the path and collect file names
+        try (Stream<Path> walk = Files.walk(myPath, 1)) {
+            return walk
+                    .filter(Files::isRegularFile)
+                    .map(p -> p.getFileName().toString())
+                    .collect(Collectors.toSet());
+        }
+	}
+	
+	/**
 	 * Read the contents of a text file, assuming the UTF-8 charset.
 	 * @param filename the name (and path) of the text file
 	 * @return the contents of the file
 	 * @throws IOException 
 	 */
 	public static String readTextFile(String filename) throws IOException {
-        return readTextFile(filename, Charsets.UTF_8);
+        return readTextFile(filename, StandardCharsets.UTF_8);
+    }
+	
+	/**
+	 * Read the contents of a text file, assuming the UTF-8 charset.  If the file doesn't exist or an error occurs, then null is returned.
+	 * @param filename the name (and path) of the text file
+	 * @return the contents of the file
+	 * @throws IOException 
+	 */
+	public static String readTextFileQuiet(String filename) {
+		try {
+			return readTextFile(filename, StandardCharsets.UTF_8);
+		}
+		catch (IOException e) {
+			return null;
+		}
     }
 	
 	/**
@@ -1694,7 +1762,7 @@ public final class Data {
 			int bytesRead;
 			StringBuilder content = new StringBuilder("");
 			while ((bytesRead = file.read(buffer)) != -1) {
-				content.append(new String(buffer, "UTF-8"));
+				content.append(new String(buffer, 0, bytesRead, StandardCharsets.UTF_8));
 				totalBytesRead += bytesRead;
 			}
 			return new RandomReadString(content.toString(), totalBytesRead, offset + totalBytesRead);
@@ -1711,7 +1779,11 @@ public final class Data {
 	 */
 	@SuppressWarnings("resource")
 	public static String readTextFile(Class<?> c, String filename) {
-        return new Scanner(c.getResourceAsStream(filename)).useDelimiter("\\A").next();
+		InputStream is = c.getResourceAsStream(filename);
+	    if (is == null) return null;
+	    try (Scanner scanner = new Scanner(is, StandardCharsets.UTF_8.name())) {
+	        return scanner.useDelimiter("\\A").hasNext() ? scanner.next() : "";
+	    }
     }
 	
 	/**
@@ -1753,7 +1825,7 @@ public final class Data {
 	 * @throws IOException
 	 */
 	public static void writeTextFile(String filename, String content) throws IOException {
-		writeTextFile(filename, content, Charsets.UTF_8, false);
+		writeTextFile(filename, content, StandardCharsets.UTF_8, false);
 	}
 	
 	/**
@@ -1764,7 +1836,7 @@ public final class Data {
 	 * @throws IOException
 	 */
 	public static void writeTextFile(String filename, String content,  boolean append) throws IOException {
-		writeTextFile(filename, content, Charsets.UTF_8, append);
+		writeTextFile(filename, content, StandardCharsets.UTF_8, append);
 	}
 	
 	/**
@@ -1857,7 +1929,7 @@ public final class Data {
 	 * @throws IOException
 	 */
 	public static String getMimeType(File file) throws IOException {
-		String result = new Tika().detect(file);
+		String result = TIKA.detect(file);
 		if ("application/x-tika-ooxml".equals(result)) {
 			String ext = file.getName().substring(file.getName().lastIndexOf(".") + 1);
 			switch (ext) {
@@ -1877,31 +1949,8 @@ public final class Data {
 	 * @throws IOException
 	 */
 	public static String getMimeType(byte[] file) {
-		return new Tika().detect(file);
+		return TIKA.detect(file);
 	}
-	
-	/** Read the object from Base64 string. */
-	@SuppressWarnings("unchecked")
-    public static <T> T deserialize(String source) throws IOException, ClassNotFoundException {
-        byte [] data = Base64.getDecoder().decode(source);
-        GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(data));
-        ObjectInputStream input = new ObjectInputStream(gzip);
-        Object object  = input.readObject();
-        input.close();
-        gzip.close();
-        return (T)object;
-    }
-
-    /** Write the object to a Base64 string. */
-    public static String serialize(Serializable object) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        GZIPOutputStream gzip = new GZIPOutputStream(bytes);
-        ObjectOutputStream output = new ObjectOutputStream(gzip);
-        output.writeObject(object);
-        output.close();
-        gzip.close();
-        return Base64.getEncoder().encodeToString(bytes.toByteArray()); 
-    }
     
     /**
 	 * <b>parseDate</b><br><br>
@@ -1993,9 +2042,13 @@ public final class Data {
 	public static String parseEncodedParam(String encodedParam, String paramName) {
 		if (encodedParam == null) return null;
 		String[] params = encodedParam.split("&");
-		for (int i = 0; i < params.length; i++) {
-			String[] p = params[i].split("=");
-			if (p[0].equals(paramName)) return p[1];
+		for (String param : params) {
+			int eq = param.indexOf('=');
+	        if (eq < 0) continue;
+	        String name = URLDecoder.decode(param.substring(0, eq), StandardCharsets.UTF_8);
+	        if (!name.equals(paramName)) continue;
+	        String val = URLDecoder.decode(param.substring(eq + 1), StandardCharsets.UTF_8);
+	        return val;
 		}
 		return null;
 	}
@@ -2106,18 +2159,7 @@ public final class Data {
 	}
 	
 	/**
-	 * Invoke a setter method in an atomic object.
-	 * @param method
-	 * @param value
-	 * @throws InvocationTargetException 
-	 * @throws IllegalAccessException 
-	 */
-	public static void invokeSetter(Method method, Object value) throws IllegalAccessException, InvocationTargetException {
-		method.invoke(value);
-	}
-	
-	/**
-	 * Invoke a setter method in an array element.
+	 * Invoke a setter method of the object.
 	 * @param method
 	 * @param obj
 	 * @param value
@@ -2154,4 +2196,50 @@ public final class Data {
 	    System.arraycopy(array2, 0, result, array1.length, array2.length);
 	    return result;
 	}
+	
+	/**
+	 * Find the annotation on the specified class or any of its implemented interfaces or class ancestry.
+	 * This will return the first encountered annotation if more than one exists.
+	 * @param <T>
+	 * @param source
+	 * @param annotation
+	 * @return
+	 */
+	public static <T extends Annotation> T findAnnotation(Class<?> source, Class<T> annotation) {
+		T result = source.getAnnotation(annotation);
+		if (result == null) {
+			for (Class<?> srcint : findAllInterfaces(source)) {
+				result = srcint.getAnnotation(annotation);
+				if (result != null)
+					return result;
+			}
+			Class<?> superClass = source.getSuperclass();
+			while (superClass != null) {
+				result = superClass.getAnnotation(annotation);
+				if (result != null)
+					return result;
+				superClass = superClass.getSuperclass();
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Find all interfaces whether directly implemented or inherited.
+	 * @param source
+	 * @return
+	 */
+	public static Set<Class<?>> findAllInterfaces(Class<?> source) {
+        Set<Class<?>> result = new HashSet<>();
+        if (source == null)
+            return result;
+        for (Class<?> srcint : source.getInterfaces()) {
+            if (result.add(srcint)) // If added for the first time...
+            	result.addAll(findAllInterfaces(srcint));
+        }
+        Class<?> superClass = source.getSuperclass();
+        if (superClass != null)
+        	result.addAll(findAllInterfaces(superClass));
+        return result;
+    }
 }

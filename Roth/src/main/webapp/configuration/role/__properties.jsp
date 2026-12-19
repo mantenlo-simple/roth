@@ -23,12 +23,13 @@ limitations under the License.
 <r:dataGrid id="rolePropertyTable" dataSource="requestScope.roleProperties" 
             height="250" containerId="roleproperties" rowSelect="true"
             columnSizing="true">
-    <r:column caption="Role Name" dataSource="roleName" width="40" key="true" visible="false"/>
-    <r:column caption="Property Name" dataSource="propertyName" width="16em" key="true"/>
+    <r:column caption="Role Property ID" dataSource="rolePropertyId" width="40" key="true" visible="false"/>
+    <r:column caption="Role ID" dataSource="roleId" width="40" key="true" visible="false"/>
+    <r:column caption="Property Name" dataSource="propertyName" width="16em"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="11em"/>
     <r:column caption="Updated On" dataSource="updatedDts" width="11em"/>
     
-    <r:button type="add" action="/Role/editProperty?roleName=${param['roleName']}"/>
+    <r:button type="add" action="/Role/editProperty?roleId=${param['roleId']}"/>
     <r:button type="edit" action="/Role/editProperty"/>
     <r:button type="delete" action="/Role/deleteProperty"/>
 </r:dataGrid>

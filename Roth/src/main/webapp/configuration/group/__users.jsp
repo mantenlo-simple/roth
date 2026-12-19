@@ -26,13 +26,13 @@ limitations under the License.
             <r:checkBox dataSource="requestScope.groupUsers[${rowIndex}].groupId"
              			value="${!empty requestScope.groupUsers[rowIndex].groupId ? param['groupId'] : ''}"
              			boolValues="|${param['groupId']}"/>
-            <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].domainId"/>
             <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].groupName"/>
-            <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].userid"/>
+            <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].userGroupId"/>
+            <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].userId"/>
             <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].createdBy"/>
             <r:hidden dataSource="requestScope.groupUsers[${rowIndex}].createdDts"/>
         </r:column>
-        <r:column caption="User ID" dataSource="userid" width="7em"/>
+        <r:column caption="Username" dataSource="username" width="14em"/>
         <r:column caption="Assigned By" dataSource="createdBy" width="11em"/>
         <r:column caption="Assigned On" dataSource="createdDts" width="11em"/>
         

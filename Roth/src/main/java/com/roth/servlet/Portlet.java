@@ -18,16 +18,16 @@ package com.roth.servlet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
-import jakarta.servlet.annotation.WebServlet;
-
 import com.roth.base.util.Data;
 import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.db.PortalUtil;
 import com.roth.portal.model.PortletBean;
-import com.roth.portal.model.PortletRoleBean;
+import com.roth.portal.model.PortletRoleExtBean;
 import com.roth.servlet.annotation.ActionServletSecurity;
 import com.roth.servlet.annotation.Navigation;
 import com.roth.servlet.annotation.SimpleAction;
+
+import jakarta.servlet.annotation.WebServlet;
 
 @WebServlet(urlPatterns = "/Portlet/*")
 @ActionServletSecurity(roles = "PortalAdmin")
@@ -68,7 +68,6 @@ public class Portlet extends ActionServlet {
 	@Post(beans = { @Bean(name = "portlet", beanClass = PortletBean.class, scope = "request") })
 	public String save(ActionConnection conn) {
 		PortletBean portlet = getBean(0, conn);
-		portlet.setUpdatedBy(getUserName(conn));
 		try { new PortalUtil().save(portlet); }
 		catch (SQLException e) { e.printStackTrace(); }
     	return "success";
@@ -93,12 +92,10 @@ public class Portlet extends ActionServlet {
 	}
 	
 	@Action(forwards = { @Forward(name = "success", action = "loadRoles") })
-	@Post(beans = { @Bean(name = "portletRoles", scope = "request", beanClass = PortletRoleBean.class, typeClass = ArrayList.class) })
+	@Post(beans = { @Bean(name = "portletRoles", scope = "request", beanClass = PortletRoleExtBean.class, typeClass = ArrayList.class) })
 	public String saveRoles(ActionConnection conn) {
-		ArrayList<PortletRoleBean> beans = getBean(0, conn);
+		ArrayList<PortletRoleExtBean> beans = getBean(0, conn);
 		Long portletId = Long.valueOf(conn.getRequest().getParameter("portletId"));
-		for (int i = 0; i < beans.size(); i++)
-			beans.get(i).setCreatedBy(getUserName(conn));
 		try { new PortalUtil().savePortletRoles(beans, null, portletId); }
 		catch (SQLException e) { e.printStackTrace(); }
     	return "success";

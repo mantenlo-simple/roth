@@ -1,0 +1,1 @@
+\development\maven\apache-maven-3.9.12\bin\mvn versions:display-dependency-updates

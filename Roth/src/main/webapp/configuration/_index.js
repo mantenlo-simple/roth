@@ -100,14 +100,14 @@ function validPassword() {
 	return result;
 } 
 // Valid User
-function validUser(userid) {
-	var result = _$v('userid').trim() != ''; 
+function validUser(username) {
+	var result = _$v('username').trim() != ''; 
 	if (!result) {
-		Roth.getDialog('error').error('The userid is required.');
+		Roth.getDialog('error').error('The username is required.');
 		return false;
 	}
 	result = validPassword();
-	if ((userid == '') && result) {
+	if ((username == '') && result) {
 		result = _$v('password').trim() != '';
 		if (!result)
 			Roth.getDialog('error').error('The password is required when creating a new user.');

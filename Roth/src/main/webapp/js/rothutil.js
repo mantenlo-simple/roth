@@ -5,7 +5,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-    http://www.apache.org/licenses/LICENSE-2.0
+	http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,85 @@ let isChrome = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator
 let isSafari = /Safari/.test(navigator.userAgent) && /Apple Computer/.test(navigator.vendor);
 let isMobile = navigator.userAgent.indexOf("Mobi") != -1;
 let uid = (function() { var id = 0; return function() { return id++; }; }) ();
+
+// Register the Service Worker on page load
+if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.register('/Roth/js/sw.js', {
+		scope: '/', 
+		updateViaCache: 'none'
+	})
+	.catch((err) => {
+		console.error('Service Worker registration failed:', err);
+	});
+}
+
+if ('serviceWorker' in navigator) {
+	let refreshing = false;
+	navigator.serviceWorker.addEventListener('controllerchange', () => {
+		if (!refreshing) {
+			refreshing = true;
+			window.location.reload();
+		}
+	});
+}
+
+let navigate = async (anchor, middleClick) => {
+	const desktopValue = anchor.dataset.desktop || '';
+	// Send the dataset value to the active Service Worker
+	if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+		// Wait for SW to confirm it received the header
+		await new Promise((resolve) => {
+		const channel = new MessageChannel();
+		channel.port1.onmessage = () => resolve();
+		// Fallback timeout so navigation never hangs
+		setTimeout(resolve, 100);
+		navigator.serviceWorker.controller.postMessage(
+			{ type: 'SET_ROTH_DESKTOP', value: desktopValue },
+			[channel.port2]
+		);
+		});
+	}
+
+	// Let the browser handle navigation natively (fresh JS scope + working history)
+	if (middleClick || anchor.target === '_blank') {
+		window.open(anchor.href, '_blank');
+	}
+	else {
+		window.location.href = anchor.href;
+	}
+};
+
+/*
+let navigate = (anchor, middleClick) => {
+	const newTab = middleClick || (anchor.target && anchor.target == '_blank') ? window.open('', '_blank') : null;
+	fetch(anchor.href, {
+		method: 'GET',
+		headers: {
+			'Roth-Desktop': anchor.dataset.desktop || ''
+		}
+	})
+	.then(response => response.text())
+	.then(html => {
+		if (!newTab) {
+			// Update the URL bar without reloading
+			window.history.pushState({}, '', anchor.href);
+			// Replace the current page content with the fetched HTML
+			document.open();
+			document.write(html);
+			document.close();
+		}
+		else {
+			newTab.document.open();
+			newTab.document.write(html);
+			newTab.document.close();
+		}
+	})
+	.catch(error => {
+		if (newTab) newTab.close();
+		console.error('Navigation failed:', error);
+	});
+};
+*/
 
 function nvl(source, value) { return source ? source : value || ''; }
 /* --------------------------------
@@ -182,35 +261,35 @@ function dim(element) {
 	let eheight = null;
 	if (document.all) {
 		ewidth = parseInt(element.currentStyle.width) + 
-		         parseInt(element.currentStyle.borderLeftWidth, 10) + 
-		         parseInt(element.currentStyle.borderRightWidth, 10) + 
-		         parseInt(element.currentStyle.paddingLeft, 10) + 
-		         parseInt(element.currentStyle.paddingRight, 10) + 
-		         parseInt(element.currentStyle.marginLeft, 10) + 
-		         parseInt(element.currentStyle.marginRight, 10);
+				 parseInt(element.currentStyle.borderLeftWidth, 10) + 
+				 parseInt(element.currentStyle.borderRightWidth, 10) + 
+				 parseInt(element.currentStyle.paddingLeft, 10) + 
+				 parseInt(element.currentStyle.paddingRight, 10) + 
+				 parseInt(element.currentStyle.marginLeft, 10) + 
+				 parseInt(element.currentStyle.marginRight, 10);
 		eheight = parseInt(element.currentStyle.height) + 
-		         parseInt(element.currentStyle.borderTopWidth, 10) + 
-		         parseInt(element.currentStyle.borderBottomWidth, 10) + 
-		         parseInt(element.currentStyle.paddingTop, 10) + 
-		         parseInt(element.currentStyle.paddingBottom, 10) + 
-		         parseInt(element.currentStyle.marginTop, 10) + 
-		         parseInt(element.currentStyle.marginBottom, 10);
+				 parseInt(element.currentStyle.borderTopWidth, 10) + 
+				 parseInt(element.currentStyle.borderBottomWidth, 10) + 
+				 parseInt(element.currentStyle.paddingTop, 10) + 
+				 parseInt(element.currentStyle.paddingBottom, 10) + 
+				 parseInt(element.currentStyle.marginTop, 10) + 
+				 parseInt(element.currentStyle.marginBottom, 10);
 	}
 	else {
 		ewidth = parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('width')) +
 				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('border-left-width')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('border-right-width')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-left')) +
- 		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-right')) +
- 		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-left')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-right'));
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('border-right-width')) +
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-left')) +
+ 				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-right')) +
+ 				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-left')) +
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-right'));
 		eheight = parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('height')) + 
 				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('border-top-width')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('border-bottom-width')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-top')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-bottom')) +
-		         parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-top')) +
-			     parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-bottom'));
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('border-bottom-width')) +
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-top')) +
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('padding-bottom')) +
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-top')) +
+				 parseInt(document.defaultView.getComputedStyle(element,'').getPropertyValue('margin-bottom'));
 	}
 	return {width:ewidth,height:eheight};
 }
@@ -323,9 +402,9 @@ function removeEvent(element, event, func, useBroken) {
 }
 function triggerEvent(element, event) {
 	let e = new MouseEvent(event, {
-	    view: window,
-	    bubbles: true,
-	    cancelable: true
+		view: window,
+		bubbles: true,
+		cancelable: true
 	});
 	return element.dispatchEvent(e);
 }
@@ -372,28 +451,28 @@ function deleteCookie(name, path, domain) {
 	Miscellaneous Functions
    -------------------------------- */
 function upperFirst(source) {
-    return source.substring(0, 1).toUpperCase() + source.substring(1);
+	return source.substring(0, 1).toUpperCase() + source.substring(1);
 }
 function camelcase(source) {
-    var result = "";
-    var last = 0;
-    var seg;
-    
-    for (var i = 0; i < source.length; i++)
-        if (source.charAt(i) == '_') {
-            seg = source.substring(last, i);
-            result += (result.length == 0) ? seg : upperFirst(seg);
-            last = i + 1;
-        }
-        else if (source.charAt(i) == '$') {
-	        seg = source.substring(last, i);
-	        result += ((result.length == 0) ? seg : upperFirst(seg)) + '$';
-	        last = i + 1;
-	    }
-    
-    seg = source.substring(last);
-    result += (result.length == 0) ? seg : upperFirst(seg);
-    return upperFirst(result);
+	var result = "";
+	var last = 0;
+	var seg;
+	
+	for (var i = 0; i < source.length; i++)
+		if (source.charAt(i) == '_') {
+			seg = source.substring(last, i);
+			result += (result.length == 0) ? seg : upperFirst(seg);
+			last = i + 1;
+		}
+		else if (source.charAt(i) == '$') {
+			seg = source.substring(last, i);
+			result += ((result.length == 0) ? seg : upperFirst(seg)) + '$';
+			last = i + 1;
+		}
+	
+	seg = source.substring(last);
+	result += (result.length == 0) ? seg : upperFirst(seg);
+	return upperFirst(result);
 }
 // isTabEvent
 function isTabEvent(e) {
@@ -490,7 +569,7 @@ function getTextHeight(text, offset) {
 //=============================================================================
 //Execute Ajax ----------------------------------------------------------------
 function executeAjax(args) {
-    let { method = "POST", url, parameters, callback, data, timeout, username, password, type, responseType } = args;
+	let { method = "POST", url, parameters, callback, data, timeout, username, password, type, responseType } = args;
 	let req = new XMLHttpRequest();
 	if (!parameters) 
 		parameters = '';
@@ -602,27 +681,27 @@ if (!document.getElementsByClassName)
 		return retnode;
 	};
 function getPrevSibling(which) {
-    which = which.previousSibling;
-    while (which.nodeType != 1) which = which.previousSibling;
-    return which;
+	which = which.previousSibling;
+	while (which.nodeType != 1) which = which.previousSibling;
+	return which;
 }
 function getNextSibling(which) {
-    which = which.nextSibling;
-    while (which.nodeType != 1) which = which.nextSibling;
-    return which;
+	which = which.nextSibling;
+	while (which.nodeType != 1) which = which.nextSibling;
+	return which;
 }
 function getChild(which, index) {
-    var idxs = (index + '').split('.');
-    var w = which;
-    for (var ii = 0; ii < idxs.length; ii++) {
-        var x = -1;
-        var children = w.children || w.childNodes;
-        for (var i = 0; i < children.length; i++) {
-            if (children[i].nodeType == 1) x++;
-            if (x == idxs[ii]) w = children[i];
-        }
-    }
-    return (w != which) ? w : null;
+	var idxs = (index + '').split('.');
+	var w = which;
+	for (var ii = 0; ii < idxs.length; ii++) {
+		var x = -1;
+		var children = w.children || w.childNodes;
+		for (var i = 0; i < children.length; i++) {
+			if (children[i].nodeType == 1) x++;
+			if (x == idxs[ii]) w = children[i];
+		}
+	}
+	return (w != which) ? w : null;
 }
 function getChildrenWithClass(which, className) {
 	if (!which.children)
@@ -630,15 +709,15 @@ function getChildrenWithClass(which, className) {
 	var result = new Array();
 	for (var i = 0; i < which.children.length; i++) {
 		for (var j = 1; j < arguments.length; j++)
-		    if (checkClassName(which.children[i], arguments[j]))
-	        	result.push(which.children[i]);
+			if (checkClassName(which.children[i], arguments[j]))
+				result.push(which.children[i]);
 	}
 	return result;
 }
 function getAncestor(which, value, compareFunction, startWithSelf) {
-    let w = startWithSelf ? which : which.parentElement;
-    while (w && !compareFunction(w, value)) w = w.parentElement;
-    return w;
+	let w = startWithSelf ? which : which.parentElement;
+	while (w && !compareFunction(w, value)) w = w.parentElement;
+	return w;
 }
 function getAncestorNode(which, nodeName, startWithSelf) {
 	return getAncestor(which, nodeName, (w, n) => w.nodeName === n, startWithSelf);
@@ -660,63 +739,66 @@ let relative = (element, path) => {
 }
 function getValue(which) {
 	if (!which) return null;
-    switch (which.nodeName) {
-        case "INPUT": 
-            switch (which.type) {
-                case "hidden":
-                case "text":
-                case "password": return which.value;
-                case "checkbox":
-                case "radio": return which.checked;
-            } break;
-        case "TEXTAREA": return which.value;
-        case "SELECT":
-        	var value = '';
-            for (var i = 0; i < which.options.length; i++)
-                if (which.options[i].selected) {
-                	var sel = which.options[i].value;
-                	value += ((value == '') ? '' : ',') + (sel.contains(',') ? '"' + sel + '"' : sel);
-                }
-            return value == '' ? null : value;
-    }
-    return null;
+	if (which.classList.contains('roth-codemirror')) {
+		return getCodeMirrorValue(which).text;
+	}
+	switch (which.nodeName) {
+		case "INPUT": 
+			switch (which.type) {
+				case "hidden":
+				case "text":
+				case "password": return which.value;
+				case "checkbox":
+				case "radio": return which.checked;
+			} break;
+		case "TEXTAREA": return which.value;
+		case "SELECT":
+			var value = '';
+			for (var i = 0; i < which.options.length; i++)
+				if (which.options[i].selected) {
+					var sel = which.options[i].value;
+					value += ((value == '') ? '' : ',') + (sel.contains(',') ? '"' + sel + '"' : sel);
+				}
+			return value == '' ? null : value;
+	}
+	return null;
 }
 function getDefaultValue(which) {
 	if (!which) return null;
-    switch (which.nodeName) {
-        case "INPUT": 
-            switch (which.type) {
-                case "hidden":
-                case "text":
-                case "password": return which.defaultValue;
-                case "checkbox":
-                case "radio": return which.defaultChecked;
-            } break;
-        case "TEXTAREA": return which.defaultValue;
-        case "SELECT":
-        	var value = '';
-            for (var i = 0; i < which.options.length; i++)
-                if (which.options[i].defaultSelected) {
-                	var sel = which.options[i].value;
-                	value += ((value == '') ? '' : ',') + (sel.contains(',') ? '"' + sel + '"' : sel);
-                } 
-            return value == '' ? null : value;
-    }
-    return null;
+	switch (which.nodeName) {
+		case "INPUT": 
+			switch (which.type) {
+				case "hidden":
+				case "text":
+				case "password": return which.defaultValue;
+				case "checkbox":
+				case "radio": return which.defaultChecked;
+			} break;
+		case "TEXTAREA": return which.defaultValue;
+		case "SELECT":
+			var value = '';
+			for (var i = 0; i < which.options.length; i++)
+				if (which.options[i].defaultSelected) {
+					var sel = which.options[i].value;
+					value += ((value == '') ? '' : ',') + (sel.contains(',') ? '"' + sel + '"' : sel);
+				} 
+			return value == '' ? null : value;
+	}
+	return null;
 }	
 function setValue(which, value) {
 	if (!which) return;
-    switch (which.nodeName) {
-        case "INPUT":
-            switch (which.type) {
-                case "hidden": 
+	switch (which.nodeName) {
+		case "INPUT":
+			switch (which.type) {
+				case "hidden": 
 					which.value = value;
 					if (_$('__' + which.id))
 						setValue(_$('__' + which.id), value);
 					break;
-                case "text":
-                	which.value = value;
-                	if (which.parentNode.classList.contains('roth-radio-group')) {
+				case "text":
+					which.value = value;
+					if (which.parentNode.classList.contains('roth-radio-group')) {
 						for (let i = 0; i < which.parentNode.children.length; i++) {
 							let c = which.parentNode.children[i];
 							if (c.classList && c.classList.contains('roth-radio') && c.children[0].value == value)
@@ -724,17 +806,17 @@ function setValue(which, value) {
 						}
 					}
 					break;
-                case "password": which.value = value; break;
-                case "checkbox":
-                case "radio": which.checked = value; break;
-            } break;
-        case "TEXTAREA": which.value = value; break;
-        case "SELECT":
-            for (var i = 0; i < which.options.length; i++)
-            	if (which.options[i].value == value)
-            		which.options[i].selected = true;
-            break;
-    }
+				case "password": which.value = value; break;
+				case "checkbox":
+				case "radio": which.checked = value; break;
+			} break;
+		case "TEXTAREA": which.value = value; break;
+		case "SELECT":
+			for (var i = 0; i < which.options.length; i++)
+				if (which.options[i].value == value)
+					which.options[i].selected = true;
+			break;
+	}
 }
 function getCssRules(selectorText) {
 	var result = null;
@@ -775,9 +857,9 @@ function enableScript(containerId, indexes, src) {
 		if (src)
 			esi('_script_' + src, src);
 		else {
-		    var s = _$(containerId).children[index];
+			var s = _$(containerId).children[index];
 			var id = containerId + '_script_' + index;
-		    if (!_$(id)) esi(id, s.src, s.innerHTML);
+			if (!_$(id)) esi(id, s.src, s.innerHTML);
 			_$(containerId).removeChild(s);
 		}
 		function esi(id, src, innerHTML) {
@@ -790,23 +872,23 @@ function enableScript(containerId, indexes, src) {
 	}
 }
 function setSelection(field, start, end) {
-    if (field.createTextRange) {
-        var selRange = field.createTextRange();
-        selRange.collapse(true);
-        selRange.moveStart('character', start);
-        selRange.moveEnd('character', end);
-        selRange.select();
-        field.focus();
-    } 
-    else if (field.setSelectionRange) {
-        field.focus();
-        field.setSelectionRange(start, end);
-    } 
-    else if (typeof field.selectionStart != 'undefined') {
-        field.selectionStart = start;
-        field.selectionEnd = end;
-        field.focus();
-    }
+	if (field.createTextRange) {
+		var selRange = field.createTextRange();
+		selRange.collapse(true);
+		selRange.moveStart('character', start);
+		selRange.moveEnd('character', end);
+		selRange.select();
+		field.focus();
+	} 
+	else if (field.setSelectionRange) {
+		field.focus();
+		field.setSelectionRange(start, end);
+	} 
+	else if (typeof field.selectionStart != 'undefined') {
+		field.selectionStart = start;
+		field.selectionEnd = end;
+		field.focus();
+	}
 }
 function _getSelection(field) {
 	var result = new Object();
@@ -833,18 +915,18 @@ function _$vc(id) { return _$v(id) != _$d(id); }
 // _$fc - has any value on the form specified by id changed?
 function _$fc(id, callback) {
 	var form = _$(id);
-    var count = 0;
-    for (var i = 0; i < form.elements.length; i++)
-        if (getValue(form.elements[i]) != getDefaultValue(form.elements[i])) 
-        	count++;
-    if (callback && (count > 0)) {
-    	var dlg = Roth.getDialog('confirm');
-    	dlg.callback = callback;
-    	dlg.confirm('Changes have been made to this form.<br/>All changes will be lost if you continue.<br/><br/>Do you wish to continue anyway?');
-    }
-    else if (callback)
-    	callback();
-    return count > 0;
+	var count = 0;
+	for (var i = 0; i < form.elements.length; i++)
+		if (getValue(form.elements[i]) != getDefaultValue(form.elements[i])) 
+			count++;
+	if (callback && (count > 0)) {
+		var dlg = Roth.getDialog('confirm');
+		dlg.callback = callback;
+		dlg.confirm('Changes have been made to this form.<br/>All changes will be lost if you continue.<br/><br/>Do you wish to continue anyway?');
+	}
+	else if (callback)
+		callback();
+	return count > 0;
 }
 // _$r - alias for getCssRule or getCssRules (former if reference supplied, otherwise latter)
 function _$r(selectorText, reference) { return reference ? getCssRule(selectorText, reference) : getCssRules(selectorText); }
@@ -860,6 +942,25 @@ function _$ts(which, direction) { return (direction == 0) ? which : (direction <
 function _$tr(element, event) { return triggerEvent(element, event); }
 // _$0 - is set.
 function _$0(source) { return source !== undefined && source !== null; }
+
+
+let extractFilename = (fullPath) => {
+	let filename = undefined;
+	if (fullPath) {
+		let startIndex = (fullPath.indexOf('\\') >= 0 ? fullPath.lastIndexOf('\\') : fullPath.lastIndexOf('/'));
+		filename = fullPath.substring(startIndex + 1);
+	}
+	return filename;
+};
+
+let extractFilenames = (fileList) => {
+	let filename = '';
+	if (fileList && fileList.length > 0)
+		for (file of fileList)
+			filename += (filename === '' ? '' : ', ') + file.name;
+	return filename;
+};
+
 function clickGridCheckbox(event, which) {
 	if (event.target.nodeName === 'TR' || event.target.nodeName === 'TD' || event.target.className === 'rtd')
 		getChild(which, '0.0.0.1').click(); 
@@ -869,113 +970,42 @@ function clickGridCheckbox(event, which) {
 
 /*! getEmPixels  | Author: Tyson Matanich (http://matanich.com), 2013 | License: MIT */
 (function (document, documentElement) {
-    // Enable strict mode
-    "use strict";
+	// Enable strict mode
+	"use strict";
 
-    // Form the style on the fly to result in smaller minified file
-    var important = "!important;";
-    var style = "position:absolute" + important + "visibility:hidden" + important + "width:1em" + important + "font-size:1em" + important + "padding:0" + important;
+	// Form the style on the fly to result in smaller minified file
+	var important = "!important;";
+	var style = "position:absolute" + important + "visibility:hidden" + important + "width:1em" + important + "font-size:1em" + important + "padding:0" + important;
 
-    window.getEmPixels = function (element) {
+	window.getEmPixels = function (element) {
 
-        var extraBody;
+		var extraBody;
 
-        if (!element) {
-            // Emulate the documentElement to get rem value (documentElement does not work in IE6-7)
-            element = extraBody = document.createElement("body");
-            extraBody.style.cssText = "font-size:1em" + important;
-            documentElement.insertBefore(extraBody, document.body);
-        }
+		if (!element) {
+			// Emulate the documentElement to get rem value (documentElement does not work in IE6-7)
+			element = extraBody = document.createElement("body");
+			extraBody.style.cssText = "font-size:1em" + important;
+			documentElement.insertBefore(extraBody, document.body);
+		}
 
-        // Create and style a test element
-        var testElement = document.createElement("i");
-        testElement.style.cssText = style;
-        element.appendChild(testElement);
+		// Create and style a test element
+		var testElement = document.createElement("i");
+		testElement.style.cssText = style;
+		element.appendChild(testElement);
 
-        // Get the client width of the test element
-        var value = testElement.clientWidth;
+		// Get the client width of the test element
+		var value = testElement.clientWidth;
 
-        if (extraBody) {
-            // Remove the extra body element
-            documentElement.removeChild(extraBody);
-        }
-        else {
-            // Remove the test element
-            element.removeChild(testElement);
-        }
+		if (extraBody) {
+			// Remove the extra body element
+			documentElement.removeChild(extraBody);
+		}
+		else {
+			// Remove the test element
+			element.removeChild(testElement);
+		}
 
-        // Return the em value in pixels
-        return value;
-    };
+		// Return the em value in pixels
+		return value;
+	};
 }(document, document.documentElement));
-let quillinited = false;
-let initQuill = (containerid) => {
-	if (typeof Quill === 'undefined')
-		return;
-	if (!quillinited) {
-		let Font = Quill.import('formats/font');
-		Font.whitelist = ['roboto'];
-		Quill.register(Font, true);
-		Quill.register("modules/imageUploader", ImageUploader);
-		quillinited = true;
-	}
-
-	let toolbarOptions = [
-		[{ 'font': [] }],
-		[{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
-		[{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
-		['bold', 'italic', 'underline', 'strike'],        // toggled buttons
-		[{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
-		['blockquote', 'code-block'],
-		// [{ 'header': 1 }, { 'header': 2 }],               // custom button values
-		[{ 'list': 'ordered'}, { 'list': 'bullet' }],
-		[{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
-		[{ 'align': [] }],
-		['link', 'image'],
-		['clean']                                         // remove formatting button
-	];
-	let container = _$(containerid);
-	if (!container)
-		return;
-	let quillInputs = container.querySelectorAll(".roth-input.quill");
-	quillInputs.forEach(e => {
-		let id = e.children[1].id;
-		let fullEditor = new Quill('#' + id + '_quill', {
-			modules: {
-				syntax: true,
-				toolbar: toolbarOptions,
-				imageUploader: {
-					upload: file => {
-						return new Promise((resolve, reject) => {
-							const formData = new FormData();
-							let tokens = document.getElementsByName("_csrf-token");
-							formData.append("_csrf-token", tokens[tokens.length - 1].value);
-							formData.append("image", file);
-	
-							fetch("/Tricosa/Image/upload", {
-								method: "POST",
-								body: formData
-							})
-							.then(response => response.json())
-							.then(result => {
-								if (result.data.error)
-									throw new Error(result.data.error);
-								resolve(result.data.url);
-							})
-							.catch(error => {
-								reject("Upload failed");
-								Roth.getDialog('error').error(error);
-							});
-						});
-					},
-			    },
-			},
-			theme: 'snow'
-		});
-		if (_$(id).value !== '')
-			_$(id).previousElementSibling.children[0].innerHTML = _$(id).value;
-		fullEditor.on('text-change', function() { 
-			_$(id).value = _$(id).previousElementSibling.children[0].innerHTML; 
-		});
-	});
-}

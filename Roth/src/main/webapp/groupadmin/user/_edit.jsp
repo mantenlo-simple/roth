@@ -22,14 +22,11 @@ limitations under the License.
 <r:jspSecurity rolesAllowed="GroupAdmin"/>
 <c:set var="mobi" value="${rf:mobile(pageContext)}"/>
 
-<c:set var="params" value="userid=${param['userid']}&domainId=${param['domainId']}"/>
-<%-- <r:tabset onSelect="Roth.tabset.getPage(this, 'userid=${param['userid']}&domainId=${param['domainId']}')"> --%>
+<c:set var="params" value="userId=${param['userId']}"/>
 <r:tabset>
     <r:option caption="User" value="users" pageId="dauserdata" iconName="user" selected="true" />
-    <c:if test="${!empty param['userid']}">
-        <%-- <r:option caption="Domains" value="domains" pageId="dauserdomains" iconName="globe" action="/DeptAdmin/loadDomains"/> --%>
+    <c:if test="${!empty param['userId']}">
         <r:option caption="Groups" value="groups" pageId="dausergroups" iconName="users" action="/GroupAdmin/loadGroups?${params}"/>
-        <r:option caption="Roles" value="roles" pageId="dauserroles" iconName="shield-alt" action="/GroupAdmin/loadRoles?${params}"/>
     </c:if>
 </r:tabset> 
 
@@ -37,20 +34,12 @@ limitations under the License.
 	<div class="jbreak" style="height: 6px;"></div>
 </c:if>
 
-<div id="dauserdata" style="width: ${mobi ? '100%' : '561px'}; height: ${mobi ? 'calc(100% - 2.7em)' : 'auto'};">
+<div id="dauserdata" style="width: ${mobi ? '100%' : '592px'}; height: ${mobi ? 'calc(100% - 2.7em)' : 'auto'};">
     <jsp:include page="__userdata.jsp"/>
-</div>
-
-<div id="dauserdomains" style="width: ${mobi ? '100%' : '475px'}; height: ${mobi ? 'calc(100% - 6.4em)' : 'auto'}; display: none;">
-    Loading user domains...
 </div>
 
 <div id="dausergroups" style="width: ${mobi ? '100%' : '655px'}; height: ${mobi ? 'calc(100% - 6.4em)' : 'auto'}; display: none;">
     Loading user groups...
-</div>
-
-<div id="dauserroles" style="width: ${mobi ? '100%' : '655px'}; height: ${mobi ? 'calc(100% - 6.4em)' : 'auto'}; display: none;">
-    Loading user roles...
 </div>
 
 <div class="jbreak"></div>

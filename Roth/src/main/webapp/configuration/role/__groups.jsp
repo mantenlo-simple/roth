@@ -23,15 +23,14 @@ limitations under the License.
     <r:dataGrid dataSource="requestScope.roleGroups" height="250" containerId="rolegroups">
         <r:row onClick="clickGridCheckbox(event, this);"/>
         <r:column caption="" dataSource="groupId" width="43px">
-            <r:checkBox dataSource="requestScope.roleGroups[${rowIndex}].roleName"
-             			value="${!empty requestScope.roleGroups[rowIndex].roleName ? param['roleName'] : ''}"
-             			boolValues="|${param['roleName']}"/>
+            <r:checkBox dataSource="requestScope.roleGroups[${rowIndex}].roleId"
+             			value="${!empty requestScope.roleGroups[rowIndex].roleId ? param['roleId'] : ''}"
+             			boolValues="|${param['roleId']}"/>
+   			<r:hidden dataSource="requestScope.roleGroups[${rowIndex}].groupRoleId"/>
             <r:hidden dataSource="requestScope.roleGroups[${rowIndex}].groupId"/>
-            <r:hidden dataSource="requestScope.roleGroups[${rowIndex}].createdBy"/>
-            <r:hidden dataSource="requestScope.roleGroups[${rowIndex}].createdDts"/>
         </r:column>
         <r:column caption="Group Name" dataSource="groupName" width="17.5em">
-            ${rowData.lineageIcons}${rowData.groupName}
+            ${rowData.treeNode.lineageIcons}${rowData.groupName}
         </r:column>
         <r:column caption="Assigned By" dataSource="createdBy" width="11em"/>
         <r:column caption="Assigned On" dataSource="createdDts" width="11em"/>
@@ -39,6 +38,7 @@ limitations under the License.
         <r:button type="save" formSubmit="true"/>
         <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
     </r:dataGrid>
+    <input type="hidden" name="roleId" id="roleId" value="${param['roleId']}"/>
     <input type="hidden" name="roleName" id="roleName" value="${param['roleName']}"/>
 </r:form>
 <div class="jbreak"></div>

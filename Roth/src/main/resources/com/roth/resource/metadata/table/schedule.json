@@ -1,0 +1,100 @@
+{
+  "name": "schedule",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "schedule_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "schedule_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "parent_schedule_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "description",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "period",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "frequency",
+      "dataType": "INT",
+      "required": true
+    },
+    {
+      "name": "specifier",
+      "size": 7,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "catchup_method",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "event_type",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "command",
+      "size": 4000,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "status",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "start_date",
+      "dataType": "DATE",
+      "required": true
+    },
+    {
+      "name": "start_time",
+      "size": 11,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "end_date",
+      "dataType": "DATE"
+    },
+    {
+      "name": "last_instance",
+      "dataType": "DATETIME"
+    },
+    {
+      "name": "next_instance",
+      "dataType": "DATETIME"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "schedule_fk",
+	  "columnNames": [
+	  	"parent_schedule_id"
+	  ],
+	  "refTableName": "schedule",
+	  "refColumnNames": [
+	  	"schedule_id"
+	  ],
+	  "cascadeDelete": true
+	}
+  ],
+  "indexes": []
+}

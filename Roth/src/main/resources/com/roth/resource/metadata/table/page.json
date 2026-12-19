@@ -1,0 +1,72 @@
+{
+  "name": "page",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "page_id"
+    ]
+  },
+  "columns": [
+	{
+      "name": "page_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "book_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "portlet_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "page_title",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "sequence",
+      "dataType": "BIGINT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+  	{
+	  "name": "page_book_fk",
+	  "columnNames": [
+	  	"book_id"
+	  ],
+	  "refTableName": "book",
+	  "refColumnNames": [
+	  	"book_id"
+	  ]
+	},
+	{
+	  "name": "page_portlet_fk",
+	  "columnNames": [
+	  	"portlet_id"
+	  ],
+	  "refTableName": "portlet",
+	  "refColumnNames": [
+	  	"portlet_id"
+	  ]
+	}
+  ],
+  "indexes": [
+  	{
+      "name": "page_udx",
+      "columnNames": [
+        "book_id",
+        "portlet_id"
+      ],
+	  "unique": true
+    }
+  ]
+}

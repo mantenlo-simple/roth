@@ -13,11 +13,15 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
  */
+WITH param AS
+   (SELECT {1} AS user_id)
 SELECT desktop_id,
+       desktop_name,
        desktop_title,
        book_id,
        theme_id
   FROM desktop z
+  JOIN param
  WHERE EXISTS 
        (SELECT p.book_id
           FROM book b,
@@ -26,26 +30,28 @@ SELECT desktop_id,
          WHERE b.book_id = p.book_id
            AND p.portlet_id = pr.portlet_id
            AND b.lineage LIKE CONCAT('% ', z.book_id, ' %')
-           AND pr.role_name IN 
-               (SELECT ur.role_name
-                  FROM user_role ur,
-                       domain d
-                 WHERE d.domain_id = ur.domain_id
-                   AND d.domain_name = {1}
-                   AND (ur.userid = {2} 
-                    OR  ({2} != 'anonymous' 
-                   AND   ur.userid = 'authenticated'))
-                 UNION
-                SELECT DISTINCT role_name
-                  FROM group_role r
-                 WHERE EXISTS (SELECT g.lineage
-						        FROM `group` g,
-						              user_group u,
-						              domain d
-						        WHERE u.group_id = g.group_id
-						          AND d.domain_id = u.domain_id
-						          AND d.domain_name = {1}
-						          AND INSTR(g.lineage, CONCAT(' ', r.group_id, ' ')) > 0
-						          AND (u.userid = {2}
-						           OR  ({2} != 'anonymous' 
-						          AND   userid = 'authenticated')))))
+           AND pr.role_id IN 
+               (SELECT ur.role_id
+				  FROM param
+				  JOIN user_role ur
+					ON ur.user_id = param.user_id
+				SELECT role_id
+                  FROM role
+				 WHERE param.user_id IS NOT NULL
+                   AND role_name = 'Authenticated'
+			    UNION
+                SELECT role_id
+                  FROM role
+				 WHERE param.user_id IS NULL
+                   AND role_name = 'Anonymous'
+				UNION     
+				SELECT gr.role_id
+				  FROM group_role gr
+				 WHERE EXISTS 
+					   (SELECT 1
+						  FROM param
+						  JOIN user_group ug
+							ON ug.user_id = param.user_id
+						  JOIN `group` g
+							ON g.group_id = ug.group_id
+						 WHERE g.lineage LIKE CONCAT('% ', gr.group_id, ' %'))))

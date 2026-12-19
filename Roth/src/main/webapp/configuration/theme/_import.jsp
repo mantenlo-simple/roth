@@ -34,7 +34,7 @@ limitations under the License.
        <r:form action="/Theme/importTheme" encType="multipart/form-data">
             
             <r:wrap label="File">
-                <input type="file" name="source" size="30" accept=".thm" multiple/>
+                <input type="file" name="source" size="30" accept=".json" multiple/>
             </r:wrap>
             
             <r:break height="8"/>

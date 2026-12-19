@@ -27,187 +27,17 @@ import com.roth.tags.ui.util.ParameterData;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.jsp.JspTagException;
-import jakarta.servlet.jsp.tagext.TagSupport;
+// RothTag now extends RothBaseTag which itself extends TagSupport
 
-public abstract class RothTag extends TagSupport {
+public abstract class RothTag extends RothBaseTag {
 	private static final long serialVersionUID = 1855079332367989479L;
 	
-	/*
-	public static Properties HTML_BASE;
 	
-	static {
-		try (InputStream input = new FileInputStream("/com/roth/tags/html/resource/html_entities.properties")) {
-			HTML_BASE = new Properties();
-			HTML_BASE.load(input);
-		}
-		catch (IOException e) {
-			Log.logException(e, null);
-		}
-	}
-	*/
 	
 	// All attributes
-	/**
-	 * Used by &lt;input&gt;.  Deprecated from &lt;form&gt;, so don't use it there.
-	 * @param accept
-	 */
-	public void setAccept(String accept) { setValue("accept", accept); }
+	// Attribute setters are inherited from RothBaseTag
 	
-	/**
-	 * Used by &lt;form&gt;.
-	 * @param acceptCharset
-	 */
-	public void setAcceptCharset(String acceptCharset) { setValue("accept-charset", acceptCharset); }
-	
-	/**
-	 * Used by all tags.
-	 * @param accesskey
-	 */
-	public void setAccesskey(String accesskey) { setValue("accesskey", accesskey); }
-	
-	/**
-	 * Used by &lt;form&gt;.
-	 * @param action
-	 */
-	public void setAction(String action) { setValue("action", action); }
-	
-/*	
-	allow // iframe              NOT NEEDED
-	alt // area img input        NOT NEEDED -- MAYBE LATER?
-	as // <link>                 ?
-	async // <script>            NOT NEEDED -- MAYBE if we do a Script tag?
-	*/
-	
-	/**
-	 * Global attribute.
-	 * @param autocapitalize
-	 */
-	public void setAutoCapitalize(String autoCapitalize) { setValue("autocapitalize", autoCapitalize); }
-	
-	/**
-	 * Used with &lt;form>, &lt;input>, &lt;select>, &lt;textarea>
-	 * @param autocomplete
-	 */
-	public void setAutoComplete(Boolean autoComplete) { if (autoComplete) setValue("autocomplete", ""); }
-	
-	/**
-	 * Used with &lt;input>
-	 * @param autoFocus
-	 */
-	public void setAutoFocus(Boolean autoFocus) { if (autoFocus) setValue("autofocus", ""); }
-	
-	/*
-	autoplay // <audio>, <video>             ?
-	capture // <input>                       ?
-	charset // <meta>                        NOT NEEDED
-	checked // <input>                       NOT NEEDED -- This is accomplished with the value
-	cite // <blockquote>, <del>, <ins>, <q>  NOT NEEDED
-*/	
-	
-	/**
-	 * Global attribute.  Corresponds to HTML's class attribute.
-	 * @param cssClass
-	 */
-	public void setCssClass(String cssClass) { setValue("class", cssClass); }
-	
-/*	
-	cols // <textarea>                       ? -- Probably NOT NEEDED, as this is handled differently in the TextArea tag.
-	colspan // <td>, <th>                    NOT NEEDED
-	content // <meta>                        NOT NEEDED
-	contenteditable // global                ? -- Might be useful.
-	controls // <audio>, <video>             ?
-	coords // <area>                         ? -- probably NOT NEEDED
-	crossorigin // <audio>, <img>, <link>, <script>, <video>    ? -- might be useful
-	data // <object>                         Java Object converted to data-* attributes.
-	data-* // global                         NOT NEEDED -- the previous data attribute takes care of this.
-	datetime // <del>, <ins>, <time>         NOT NEEDED -- this obviated by the CalendarSelect tag.
-	decoding // <img>                        NOT NEEDED
-	default // <track>                       NOT NEEDED
-	defer // <script>                        ? -- Maybe if we create a Script tag similar to the Style tag.
-*/	
-	
-	// dir // global
-	public void setDir(String dir) { setValue("dir", dir); }
-	
-/*	
-	dirname // <input>, <textarea>
-*/		
-	
-	// disabled // <button>, <fieldset>, <input>, <optgroup>, <option>, <select>, <textarea>
-	public void setDisabled(boolean disabled) { setValue("disabled", Boolean.toString(disabled)); }
-	
-/*	
-	download // <a>, <area>
-	draggable // global
-	enctype // <form>
-	enterkeyhint // <textarea>, contentEditable
-	for // <label>, <output>
-	form // <button>, <fieldset>, <input>, <label>, <meter>, <object>, <output>, <progress>, <select>, <textarea>
-	formaction // <input>, <button>
-	formenctype // <button>, <input>
-	formmethod // <button>, <input>
-	formnovalidate // <button>, <input>
-	formtarget // <button>, <input>
-	headers // <td>, <th>
-	hidden // global
-	high // <meter>
-	href // <a>, <area>, <base>, <link>
-	hreflang // <a>, <link>
-	http-equiv // <meta>
-*/	
-	
-	// id // global
-	public void setId(String id) { setValue("id", id); }
-	
-/*	
-	integrity // <link>, <script>
-	inputmode // <textarea>, <contenteditable>
-	ismap // <img>
-*/	
-	
-	
-	
-	
-	// Attributes
-	//   (See "Attribute Support Functions" below.)
-	// Common Attribute Setters
-	public void setStyle(String style) { setValue("style", style); }
-	public void setTitle(String title) { setValue("title", localize(title)); }
-	public void setLang(String lang) { setValue("lang", lang); }
-	public void setAccessKey(String accessKey) { setValue("accesskey", accessKey); }
-	public void setTabIndex(String tabIndex) { setValue("tabindex", tabIndex); }
-	// Common Event Attribute Setters
-	// onBlur
-	// onChange (I don't really see this as common to all visible elements...)
-	public void setOnClick(String onClick) { setValue("onclick", onClick); }
-	// onContextMenu
-	// onCopy
-	// onCut
-	public void setOnDblClick(String onDblClick) { setValue("ondblclick", onDblClick); }
-	// onDrag
-	// onDragEnd
-	// onDragEnter
-	// onDragLeave
-	// onDragOver
-	// onDragStart
-	// onDrop
-	// onFocus
-	// onInput
-	// onInvalid
-	public void setOnKeyDown(String onKeyDown) { setValue("onkeydown", onKeyDown); }
-	public void setOnKeyPress(String onKeyPress) { setValue("onkeypress", onKeyPress); }
-	public void setOnKeyUp(String onKeyUp) { setValue("onkeyup", onKeyUp); }
-	public void setOnMouseDown(String onMouseDown) { setValue("onmousedown", onMouseDown); }
-	public void setOnMouseMove(String onMouseMove) { setValue("onmousemove", onMouseMove); }
-	public void setOnMouseOut(String onMouseOut) { setValue("onmouseout", onMouseOut); }
-	public void setOnMouseOver(String onMouseOver) { setValue("onmouseover", onMouseOver); }
-	public void setOnMouseUp(String onMouseUp) { setValue("onmouseup", onMouseUp); }
-	// onMouseWheel
-	// onPaste
-	// onScroll
-	// onSelect
-	// onWheel
-	
+	// All attribute setters are provided by RothBaseTag. Duplicates removed.
 	/* ================================================================================
 	 * 
 	 * Abstract Getters
@@ -216,20 +46,19 @@ public abstract class RothTag extends TagSupport {
 	 * functionality of descendant classes.
 	 * 
 	 * ================================================================================ */
-	
 	/**
 	 * Get the attribute names supported by the descendant tag class.  Only attributes
 	 * listed here are used in rendering the tag.
 	 * @return
 	 */
 	public abstract String[][] getAttributes();
-	
+
 	/**
 	 * Get the entity names to expect.
 	 * @return
 	 */
 	public abstract String[] getEntities();
-	
+
 	/**
 	 * Get the template for rendering the descendant tag class.
 	 * @return

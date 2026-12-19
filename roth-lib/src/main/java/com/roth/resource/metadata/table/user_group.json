@@ -1,0 +1,63 @@
+{
+  "name": "user_group",
+  "schema": "roth",
+  "template": "subaudit",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+	  "user_group_id"
+    ]
+  },
+  "columns": [
+	{
+	  "name": "user_group_id",
+	  "dataType": "BIGINT",
+	  "required": true,
+	  "autoIncrement": true
+	},
+    {
+      "name": "user_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "group_id",
+      "dataType": "BIGINT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+  	{
+	  "name": "user_group_user_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"user_id"
+	  ],
+	  "refTableName": "user",
+	  "refColumnNames": [
+	  	"user_id"
+	  ]
+	},
+	{
+	  "name": "user_group_group_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"group_id"
+	  ],
+	  "refTableName": "group",
+	  "refColumnNames": [
+	  	"group_id"
+	  ]
+	}
+  ],
+  "indexes": [
+	{
+	  "name": "user_group_udx",
+	  "columnNames": [
+	  	"user_id",
+        "group_id"
+	  ],
+	  "unique": true
+	}
+  ]
+}

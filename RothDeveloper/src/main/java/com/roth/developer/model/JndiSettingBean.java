@@ -15,6 +15,8 @@ public class JndiSettingBean implements Serializable, StateBean, Comparable<Jndi
     private static final long serialVersionUID = 1L;
 
     private String available;
+    private String createdBy;
+    private LocalDateTime createdDts;
     private String jndiName;
     private Long jndiSettingId;
     private String readonly;
@@ -25,6 +27,12 @@ public class JndiSettingBean implements Serializable, StateBean, Comparable<Jndi
 
     public String getAvailable() { return available; }
     public void setAvailable(String available) { this.available = Data.trim(available); }
+
+    public String getCreatedBy() { return createdBy; }
+    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+
+    public LocalDateTime getCreatedDts() { return createdDts; }
+    public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
 
     public String getJndiName() { return jndiName; }
     public void setJndiName(String jndiName) { this.jndiName = jndiName; }
@@ -49,7 +57,8 @@ public class JndiSettingBean implements Serializable, StateBean, Comparable<Jndi
         boolean result = jndiSettingId == null;
         updatedDts = LocalDateTime.now();
         if (result) {
-        	jndiSettingId = 0L;
+        	createdBy = updatedBy;
+        	createdDts = updatedDts;
         }
         return result;
     }

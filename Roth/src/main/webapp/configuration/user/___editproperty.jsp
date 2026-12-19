@@ -21,10 +21,9 @@ limitations under the License.
 <%@taglib uri="roth-functions" prefix="rf"%>
 
 <r:form action="/User/saveProperty" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'userproperties', function() { Roth.getDialog('edituserPropertyTable').hide(); });">
-    <r:hidden dataSource="userid" value="${requestScope.userProperty.userid}"/>
-    <r:hidden dataSource="domainId" value="${requestScope.userProperty.domainId}"/>
-    <r:hidden dataSource="requestScope.userProperty.userid"/>
-    <r:hidden dataSource="requestScope.userProperty.domainId"/>
+    <r:hidden dataSource="userId" value="${requestScope.userProperty.userId}"/>
+    <r:hidden dataSource="requestScope.userProperty.userPropertyId"/>
+    <r:hidden dataSource="requestScope.userProperty.userId"/>
     <r:hidden dataSource="requestScope.userProperty.createdBy"/>
     <r:hidden dataSource="requestScope.userProperty.createdDts"/>
     <r:hidden dataSource="requestScope.userProperty.updatedBy"/>

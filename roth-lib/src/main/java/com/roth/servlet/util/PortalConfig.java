@@ -17,9 +17,7 @@ public class PortalConfig implements Serializable {
 	private PageBean[] pages;
 	private String[] themes;
 	private DesktopBean[] desktops;
-	private String metaTemplatePath;
-	private String metaTablePath;
-	private String metaInitPath;
+	private String resourceMetadataPath;
 	
 	public RoleBean[] getRoles() { return roles; }
 	public void setRoles(RoleBean[] roles) { this.roles = roles; }
@@ -39,12 +37,6 @@ public class PortalConfig implements Serializable {
 	public DesktopBean[] getDesktops() { return desktops; }
 	public void setDesktops(DesktopBean[] desktops) { this.desktops = desktops; }
 	
-	public String getMetaTemplatePath() { return metaTemplatePath; }
-	public void setMetaTemplatePath(String metaTemplatePath) { this.metaTemplatePath = metaTemplatePath; }
-	
-	public String getMetaTablePath() { return metaTablePath; }
-	public void setMetaTablePath(String metaTablePath) { this.metaTablePath = metaTablePath; }
-	
-	public String getMetaInitPath() { return metaInitPath; }
-	public void setMetaInitPath(String metaInitPath) { this.metaInitPath = metaInitPath; }
+	public String getResourceMetadataPath() { return resourceMetadataPath; }
+	public void setResourceMetadataPath(String resourceMetadataPath) { this.resourceMetadataPath = resourceMetadataPath; }
 }

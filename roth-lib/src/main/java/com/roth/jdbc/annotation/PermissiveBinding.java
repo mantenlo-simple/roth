@@ -33,5 +33,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE})
 public @interface PermissiveBinding {
+	/**
+	 * Use with caution.  You should only use this if you are intentionally leaving out columns from the table.
+	 */
 	boolean suppressWarnings() default false;
 }

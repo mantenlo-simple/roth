@@ -22,10 +22,11 @@ limitations under the License.
 <r:form action="/Role/saveDomains" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'roledomains')" autoComplete="off" onSubmit="Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
     <r:dataGrid dataSource="requestScope.roleDomains" height="250" containerId="roledomains">
         <r:row onClick="clickGridCheckbox(event, this);"/>
-        <r:column caption="" dataSource="roleName" width="43px">
-            <r:checkBox dataSource="requestScope.roleDomains[${rowIndex}].roleName"
-             			value="${!empty requestScope.roleDomains[rowIndex].roleName ? param['roleName'] : ''}"
-             			boolValues="|${param['roleName']}"/>
+        <r:column caption="" dataSource="roleId" width="43px">
+            <r:checkBox dataSource="requestScope.roleDomains[${rowIndex}].roleId"
+             			value="${!empty requestScope.roleDomains[rowIndex].roleId ? param['roleId'] : ''}"
+             			boolValues="|${param['roleId']}"/>
+   			<r:hidden dataSource="requestScope.roleDomains[${rowIndex}].domainRoleId"/>
             <r:hidden dataSource="requestScope.roleDomains[${rowIndex}].domainId"/>
             <r:hidden dataSource="requestScope.roleDomains[${rowIndex}].createdBy"/>
             <r:hidden dataSource="requestScope.roleDomains[${rowIndex}].createdDts"/>
@@ -37,6 +38,7 @@ limitations under the License.
         <r:button type="save" formSubmit="true"/>
         <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
     </r:dataGrid>
+    <input type="hidden" name="roleId" id="roleId" value="${param['roleId']}"/>
     <input type="hidden" name="roleName" id="roleName" value="${param['roleName']}"/>
 </r:form>
 <div class="jbreak"></div>

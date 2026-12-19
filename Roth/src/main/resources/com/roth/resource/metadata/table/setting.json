@@ -1,0 +1,48 @@
+{
+  "name": "setting",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "setting_id"
+    ]
+  },
+  "columns": [
+	{
+      "name": "setting_id",
+	  "dataType": "BIGINT",
+	  "required": true,
+	  "autoIncrement": true
+	},
+    {
+      "name": "category",
+      "size": 10,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "name",
+      "size": 50,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "value",
+      "size": 1024,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": [
+  	{
+      "name": "setting_udx",
+      "columnNames": [
+        "category",
+        "name"
+      ],
+	  "unique": true
+    }
+  ]
+}

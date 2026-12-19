@@ -93,7 +93,13 @@ public class LogHub {
 		findLogger(origin).logDebug(msg, userid, logCode, origin);
 	}
 	
+	public void logTrace(String msg, String userid, String logCode, String origin) {
+		findLogger(origin).logTrace(msg, userid, logCode, origin);
+	}
+	
 	public void logObject(Object obj, String userid, String logCode, String origin) {
 		findLogger(origin).logObject(obj, userid, logCode, origin);
 	}
+	
+	
 }

@@ -26,7 +26,8 @@ limitations under the License.
             <r:checkBox dataSource="requestScope.portletRoles[${rowIndex}].portletId"
              			value="${!empty requestScope.portletRoles[rowIndex].portletId ? param['portletId'] : ''}"
              			boolValues="|${param['portletId']}"/>
-            <r:hidden dataSource="requestScope.portletRoles[${rowIndex}].roleName"/>
+            <r:hidden dataSource="requestScope.portletRoles[${rowIndex}].portletRoleId"/>
+            <r:hidden dataSource="requestScope.portletRoles[${rowIndex}].roleId"/>
             <r:hidden dataSource="requestScope.portletRoles[${rowIndex}].createdBy"/>
             <r:hidden dataSource="requestScope.portletRoles[${rowIndex}].createdDts"/>
         </r:column>

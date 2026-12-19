@@ -1,0 +1,83 @@
+{
+  "name": "group",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "group_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "group_id",
+      "dataType": "BIGINT",
+      "required": true,
+      "autoIncrement": true
+    },
+    {
+      "name": "domain_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "parent_group_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "group_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "description",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "lineage",
+      "size": 1024,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+      {
+      "name": "group_domain_fk",
+      "cascadeDelete": true,
+      "columnNames": [
+          "domain_id"
+      ],
+      "refTableName": "domain",
+      "refColumnNames": [
+          "domain_id"
+      ]
+    },
+    {
+      "name": "group_group_fk",
+      "cascadeDelete": true,
+      "columnNames": [
+          "parent_group_id"
+      ],
+      "refTableName": "group",
+      "refColumnNames": [
+          "group_id"
+      ]
+    }
+  ],
+  "indexes": [
+    {
+      "name": "group_domain_idx",
+      "columnNames": [
+          "domain_id"
+      ]
+    },
+    {
+      "name": "group_name_udx",
+      "unique": true,
+      "columnNames": [
+        "domain_id",
+        "group_name"
+      ]
+    }
+  ]
+}

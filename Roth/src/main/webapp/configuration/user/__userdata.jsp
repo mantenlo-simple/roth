@@ -21,12 +21,27 @@ limitations under the License.
 <%@taglib uri="roth-functions" prefix="rf"%>
 
 <c:set var="params">fDomainId=${param['fDomainId']}</c:set>
-<c:set var="params">${params}&fUserid=${param['fUserid']}</c:set>
+<c:set var="params">${params}&fUserid=${param['userid']}</c:set>
 <c:set var="params">${params}&fName=${param['fName']}</c:set>
-<c:set var="params">${params}&fRoleName=${param['fRoleName']}</c:set>
+<c:set var="params">${params}&fLocked=${param['fLocked']}</c:set>
+<c:set var="params">${params}&fActive=${param['fActive']}</c:set>
 <r:form action="/User/save?${params}" method="AJAX" autoComplete="off" 
-        onAjax="Roth.ajax.htmlCallback(request, 'userlist', function() { 
-                    Roth.ajax.htmlAction('edituserListTable_content', contextRoot + '/User/edit', 'userid=' + _$v('userid') + '&domainId=' + _$v('domainId')); 
+        onAjax="if (${not empty requestScope.user.userId}) {
+	        		window.dgstate = Roth.grid.getState('userListTable');
+	        	}
+                Roth.ajax.htmlCallback(request, 'userlist', function() { 
+                	if (${not empty requestScope.user.userId}) {
+                		Roth.grid.setState('userListTable', window.dgstate);
+	    	    		window.dgstate = undefined;
+    	    		}
+                    Roth.ajax.htmlAction({
+                    	containerId: 'edituserListTable_content', 
+                    	action: contextRoot + '/User/edit', 
+                    	params: '${params}&userId=' + _$v('userId') + '&username=' + _$v('username') + '&domainId=' + _$v('domainId'),
+                    	callback: () => {
+                    		_$('edituserListTable_caption').innerHTML = Roth.createIconCaption('edit', 'Edit User &amp;quot;' + _$v('username') + '&amp;quot;');
+                    	}
+                    }); 
                 });"
         onSubmit="Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
 
@@ -34,15 +49,16 @@ limitations under the License.
 		<jsp:include page="_user.css"/>
 	</style>
 
+	<r:hidden id="userId" dataSource="requestScope.user.userId"/>
 	<div class="user-form-grid">
 		<div>
 			<c:choose>
 		        <c:when test="${rf:isUserInRole(pageContext, 'SecurityAdmin')}">
 		            <r:select id="domainId" label="Domain" dataSource="requestScope.user.domainId" optionsDataSource="${requestScope.domains}"
-		                      nullable="true" width="${rf:mobile(pageContext) ? '100%' : '9em'}" required="true" readOnly="${!empty requestScope.user.updatedDts}"/>
+		                      nullable="true" width="${rf:mobile(pageContext) ? '100%' : '12.8em'}" required="true" readOnly="${!empty requestScope.user.userId}"/>
 		            <r:wrap label="&nbsp;" style="width: 12.2em; margin-left: ${rf:mobile(pageContext) ? '70px' : '0.5em'};">
 		                <div style="float: left;" title="Protecting a user account prevents it from being seen in the Group Administrator dialog.">
-		                    <r:checkBox label="Protect" dataSource="requestScope.user.protect" boolValues="N|Y"/>
+		                    <r:checkBox label="Protect" dataSource="requestScope.user.protect" boolValues="N|Y" readOnly="${!empty requestScope.user.userId and requestScope.user.protect eq 'Y'}"/>
 		                </div>
 		                <c:if test="${true}">
 			                <div style="float: left; margin-left: 1em;" title="${empty requestScope.user.lockedDts ? '' : rf:formatDate(requestScope.user.lockedDts, sessionScope.formats['datetime'])}">
@@ -61,29 +77,29 @@ limitations under the License.
 		    
 		    <r:break/>
 		    
-		    <r:textBox label="User ID" id="userid" dataSource="requestScope.user.userid" width="${rf:mobile(pageContext) ? '100%' : '10.8em'}"
-		               required="true" readOnly="${!empty requestScope.user.updatedDts}"/>
+		    <r:textBox label="Username" id="username" dataSource="requestScope.user.username" width="${rf:mobile(pageContext) ? '100%' : '12.8em'}"
+		               required="true"/>
 		    <c:if test="${rf:mobile(pageContext)}">
 				<r:break/>
 			</c:if>
-		    <r:textBox label="Name" id="name" dataSource="requestScope.user.name" width="${rf:mobile(pageContext) ? '100%' : '10.8em'}" autoComplete="off" readOnly="true" style="color: black !important;" 
+		    <r:textBox label="Name" id="name" dataSource="requestScope.user.name" width="${rf:mobile(pageContext) ? '100%' : '12.8em'}" autoComplete="off" readOnly="true" style="color: black !important;" 
 		               onFocus="this.removeAttribute('readonly');" onBlur="this.setAttribute('readonly','');"/>
 		    
 		    <r:break/>
 		    
-		    <r:textBox label="Password" id="password" dataSource="passwordNew" password="true" width="${rf:mobile(pageContext) ? '100%' : '10.8em'}" autoComplete="off"
-		               required="${empty requestScope.user.userid}" onKeyUp="Roth.compValidate('password', '_password');"
+		    <r:textBox label="Password" id="password" dataSource="passwordNew" width="${rf:mobile(pageContext) ? '100%' : '12.8em'}"
+		               required="${empty requestScope.user.userId}" onKeyUp="Roth.compValidate('password', '_password');" onFocus="this.type = 'password';"
 		               title="Leave password fields empty to keep existing password."/>
 		    <c:if test="${rf:mobile(pageContext)}">
 				<r:break/>
 			</c:if>
-		    <r:textBox label="Verify Password" id="_password" dataSource="_password" password="true" width="${rf:mobile(pageContext) ? '100%' : '10.8em'}" autoComplete="off"
-		               required="${empty requestScope.user.userid}" onKeyUp="Roth.compValidate('password', '_password');"
+		    <r:textBox label="Verify Password" id="_password" dataSource="_password" width="${rf:mobile(pageContext) ? '100%' : '12.8em'}"
+		               required="${empty requestScope.user.userId}" onKeyUp="Roth.compValidate('password', '_password');" onFocus="this.type = 'password';"
 		               title="Leave password fields empty to keep existing password."/>
 		</div>
 		<div style="background: #6003;">
 			<r:wrap label="Password Expiration" style="margin-right: 0;">
-				<r:calendarSelect id="expireDts" dataSource="requestScope.user.expireDts" showTime="true" required="${not rf:isUserInRole(pageContext, 'SecurityAdmin')}"
+				<r:calendarSelect id="expireDts" dataSource="requestScope.user.expireDts" showTime="true" required="${not rf:isUserInRole(pageContext, 'SecurityAdmin')}" width="13.5em"
 				                  onChange="let sel = _$('expireSelector');
 				                  			if (this.value !== '') {	
 				                  				let first = sel.parentNode.getElementsByClassName('roth-radio')[0];
@@ -111,61 +127,22 @@ limitations under the License.
 		</div>
 		<div style="background: #0603;">
 			<r:wrap label="Profile" style="margin-right: 0; width: 100%;">
-				<r:hidden dataSource="requestScope.profile.userid"/>
-		        <r:hidden dataSource="requestScope.profile.domainId"/>
-		        <r:hidden dataSource="requestScope.profile.updatedBy"/>
-		        <r:hidden dataSource="requestScope.profile.updatedDts"/>
-		        <r:hidden dataSource="requestScope.profile.userImage"/>
+				<r:hidden dataSource="requestScope.user.userImage"/>
 			
 				<div class="user-profile-grid">
 					<div>
-					<%--
-						<r:textArea label="Address" dataSource="requestScope.profile.address" width="${rf:mobile(pageContext) ? '100%' : '356px'}" style="height: 4em; resize: none;"/>
-			       
+				        <r:textBox label="Work Email" dataSource="requestScope.user.emailWork" width="${rf:mobile(pageContext) ? '100%' : '355px'}"/>
 				        <r:break/>
-				        
-				        <r:textBox label="City" dataSource="requestScope.profile.city" width="${rf:mobile(pageContext) ? '100%' : '106px'}"/>
-				        <c:if test="${rf:mobile(pageContext)}">
-							<r:break/>
-						</c:if>
-					    <r:textBox label="State" dataSource="requestScope.profile.state" width="${rf:mobile(pageContext) ? '100%' : '48px'}"/>
-				        <c:if test="${rf:mobile(pageContext)}">
-							<r:break/>
-						</c:if>
-					    <r:textBox label="Country" dataSource="requestScope.profile.country" width="${rf:mobile(pageContext) ? '100%' : '64px'}"/>
-				        <c:if test="${rf:mobile(pageContext)}">
-							<r:break/>
-						</c:if>
-					    <r:textBox label="Postal Code" dataSource="requestScope.profile.postalCode" width="${rf:mobile(pageContext) ? '100%' : '106px'}"/>
-				        
-				        <r:break/>
-				        
-				        <r:textBox label="Home Email" dataSource="requestScope.profile.emailHome" width="${rf:mobile(pageContext) ? '100%' : '356px'}"/>
-				        
-				        <r:break/>
-				        
-				         --%>
-				        <r:textBox label="Work Email" dataSource="requestScope.profile.emailWork" width="${rf:mobile(pageContext) ? '100%' : '356px'}"/>
+				        <r:textBox label="Work Phone" dataSource="requestScope.user.phoneWork" width="${rf:mobile(pageContext) ? '100%' : '172px'}"/>
+				        <r:textBox label="Cell Phone" dataSource="requestScope.user.phoneCell" width="${rf:mobile(pageContext) ? '100%' : '172px'}"/>
 					</div>
 					<div>
-						<%--
-				        <r:textBox label="Home Phone" dataSource="requestScope.profile.phoneHome" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
+				        <r:textBox label="Alias" subLabel="alternate login id" dataSource="requestScope.user.alias" width="${rf:mobile(pageContext) ? '100%' : '14.8em'}" title="The alias must be completely unique in the system.  It is an alternate username to use when logging in.  Note that if it conflicts with an actual username in the default domain, the username in the default domain wins."/>
 				        <r:break/>
-				         --%>
-				        <r:textBox label="Work Phone" dataSource="requestScope.profile.phoneWork" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-				        <r:break/>
-				        <r:textBox label="Cell Phone" dataSource="requestScope.profile.phoneCell" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-				        <%--
-				        <r:break/>
-						<r:textBox label="Fax" dataSource="requestScope.profile.phoneFax" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-						 --%>
+				        <r:textBox label="Nickname" subLabel="alternate name" dataSource="requestScope.user.nickname" width="${rf:mobile(pageContext) ? '100%' : '14.8em'}" title="A nickname that will be used in place of the user's first name, if set."/>
 					</div>
 				</div>
 		       
-		        <r:hidden dataSource="requestScope.user.createdBy"/>
-		        <r:hidden dataSource="requestScope.user.createdDts"/>
-		        <r:hidden dataSource="requestScope.user.updatedBy"/>
-		        <r:hidden dataSource="requestScope.user.updatedDts"/>
 		        <input type="hidden" name="_method" value="ajax"/>
 		    </r:wrap>
 		</div>
@@ -173,6 +150,28 @@ limitations under the License.
     
     <r:break height="8px"/>
     
-    <r:button type="save" formSubmit="true" onClick="if (!validUser('${requestScope.user.userid}')) return false;"/>
+    <r:button type="save" formSubmit="true" onClick="if (!validUser('${requestScope.user.username}')) return false;"/>
+	<c:if test="${!empty requestScope.user.userId}">
+	    <c:set var="activateDeactivate" value="${requestScope.user.active eq 'N' ? 'Activate' : 'Deactivate'}"/>
+	    <c:set var="activateDeactivateIcon" value="${requestScope.user.active eq 'N' ? 'circle-check' : 'circle-xmark'}"/>
+	    <r:button caption="${activateDeactivate}" iconName="${activateDeactivateIcon}" 
+	            onClick="Roth.ajax.htmlAction({
+	            	containerId: 'edituserListTable_content',
+	              	action: contextRoot + '/User/toggleActive', 
+	              	params: '${params}&userId=${requestScope.user.userId}',
+	              	callback: () => {
+	              		window.dgstate = Roth.grid.getState('userListTable');
+	              	    Roth.ajax.htmlAction({
+	              	    	containerId: 'userlist', 
+	              	    	action: contextRoot + '/User/load',
+	              	    	params: '${params}',
+	              	    	callback: () => {
+	              	    		Roth.grid.setState('userListTable', window.dgstate);
+	              	    		window.dgstate = undefined;
+	              	    	}
+	              	    }); 
+	              	}
+	            });"/>
+    </c:if>
     <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
 </r:form>

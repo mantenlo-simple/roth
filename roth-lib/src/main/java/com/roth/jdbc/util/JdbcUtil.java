@@ -554,6 +554,46 @@ public abstract class JdbcUtil implements Serializable {
 	}
 	
 	/**
+	 * Executes a DML INSERT SQL statement.
+	 * 
+	 * @param statement The statement to execute.
+	 * @return The number of rows effected, if applicable.
+	 * @throws SQLException
+	 */
+	protected Long execInsert(String statement) throws SQLException {
+		openConnection();
+		Long result = null;
+		try { 
+			result = _execInsert(statement, true);
+			closeConnection();
+		}
+		finally { 
+			closeConnection();
+		}
+		return result;
+	}
+	
+	/**
+	 * Executes a DML INSERT SQL statement.
+	 * 
+	 * @param statement The statement to execute.
+	 * @return The number of rows effected, if applicable.
+	 * @throws SQLException
+	 */
+	protected Long execInsert(JdbcStatement statement) throws SQLException {
+		openConnection();
+		Long result = null;
+		try { 
+			result = _execInsert(statement, true);
+			closeConnection();
+		}
+		finally { 
+			closeConnection();
+		}
+		return result;
+	}
+	
+	/**
 	 * Executes a DML (INSERT, UPDATE, or DELETE) SQL statement.
 	 * 
 	 * @param statement The statement to execute.
@@ -634,10 +674,10 @@ public abstract class JdbcUtil implements Serializable {
 			
 			//s = _conn.createStatement();
 			useSchema(_conn);
-			if (statement instanceof String)
-				s = _conn.prepareStatement((String)statement);
-			else if (statement instanceof JdbcStatement)
-				s = ((JdbcStatement)statement).prepare(_conn);
+			if (statement instanceof String strStatement)
+				s = _conn.prepareStatement(strStatement);
+			else if (statement instanceof JdbcStatement jdbcStatement)
+				s = (jdbcStatement).prepare(_conn);
 			else
 				throw new SQLException("Invalid statement type.");
 			
@@ -802,6 +842,59 @@ public abstract class JdbcUtil implements Serializable {
 		finally {
 			restoreSchema(_conn);
 			if ((s != null) && (!s.isClosed())) s.close();
+		}
+		
+		return result;
+	}
+	
+	/**
+	 * Executes an INSERT DML SQL statement and returns the generated key.  This method is
+	 * intended for inserting a single record using a bean model object.
+	 * 
+	 * @param statement The statement to execute.
+	 * @return The number of rows effected, if applicable.
+	 * @throws SQLException
+	 */
+	protected Long _execInsert(Object statement, boolean autoCommit) throws SQLException {
+		if (_conn == null) throw new SQLException("No connection exists.");
+		PreparedStatement s = null;
+		Long result = null;
+		
+		try {
+			useSchema(_conn);
+			if (statement instanceof String strStatement)
+				s = _conn.prepareStatement(strStatement, Statement.RETURN_GENERATED_KEYS);
+			else if (statement instanceof JdbcStatement jdbcStatement)
+				s = (jdbcStatement).prepare(_conn, true);
+			else
+				throw new SQLException("Invalid statement type.");
+			
+			if (getSettings() != null && getSettings().getQueryTimeout() != null)
+				s.setQueryTimeout(settings.getQueryTimeout());
+			
+			int bitbucket = s.executeUpdate();
+			
+			if (bitbucket > 0)
+				try (ResultSet rs = s.getGeneratedKeys()) {
+		            if (rs.next())
+		                result = rs.getLong(1);
+		        }
+			
+			if (testMode) 
+				_conn.rollback();
+			else if (autoCommit && !isManaged()) 
+				_conn.commit();
+			s.close(); s = null;
+		}
+		catch (SQLException e) {
+			if (autoCommit && !isManaged())
+				_conn.rollback();
+			throw e;
+		}
+		finally {
+			restoreSchema(_conn);
+			if ((s != null) && (!s.isClosed()))
+				s.close();
 		}
 		
 		return result;
@@ -1369,7 +1462,8 @@ public abstract class JdbcUtil implements Serializable {
 			}
 			Object value = null;
 			if (bean instanceof Map map) {
-				value = map.get(name);
+				String key = (sql) ? name.substring(4).trim() : name.trim();
+				value = map.get(key);
 				result = result.replace("{" + name + "}", evalParamObject(value, sql));
 			}
 			else {
@@ -1521,7 +1615,8 @@ public abstract class JdbcUtil implements Serializable {
 	 */
 	public String evalParamObject(Object param, boolean sql) {
 		return (!sql) ? evalParamObject(param) :
-			   (param == null) ? "" : param.toString();
+			   (param == null) ? "" : 
+			   param.toString();
 	}
 	
 	/**

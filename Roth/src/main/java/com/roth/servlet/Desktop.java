@@ -15,18 +15,18 @@ limitations under the License.
  */
 package com.roth.servlet;
 
-import jakarta.servlet.annotation.WebServlet;
-
 import com.roth.base.util.Data;
 import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.db.PortalUtil;
 import com.roth.portal.model.BookBean;
-import com.roth.portal.model.DesktopBean;
+import com.roth.portal.model.DesktopExtBean;
 import com.roth.portal.model.DesktopLinkBean;
 import com.roth.portal.model.ThemeBean;
 import com.roth.servlet.annotation.ActionServletSecurity;
 import com.roth.servlet.annotation.Navigation;
 import com.roth.servlet.annotation.SimpleAction;
+
+import jakarta.servlet.annotation.WebServlet;
 
 @WebServlet(urlPatterns = "/Desktop/*")
 @ActionServletSecurity(roles = "PortalAdmin")
@@ -43,7 +43,7 @@ public class Desktop extends ActionServlet {
 		//String method = Data.nvl(conn.getRequest().getParameter("_method"));
 		try { 
 			//conn.getRequest().setAttribute("desktops", new PortalUtil().getList(DesktopBean.class, null, "desktop_name", null));
-			putBean(new PortalUtil().getList(DesktopBean.class, null, "desktop_name", null), "desktops", "request", conn);
+			putBean(new PortalUtil().getList(DesktopExtBean.class, null, "desktop_name", null), "desktops", "request", conn);
 		} 
 		catch (Exception e) { return returnLogException(e, conn, "failure"); }
 		//return method.equalsIgnoreCase("ajax") ? "ajax" : "success";
@@ -53,7 +53,7 @@ public class Desktop extends ActionServlet {
 	@Action(forwards = { @Forward(name = "success", path = "_edit.jsp") },
             responses = { @Response(name = "failure", httpStatusCode = 500) })
 	public String edit(ActionConnection conn) {
-		DesktopBean bean = new DesktopBean();
+		DesktopExtBean bean = new DesktopExtBean();
 		//Long desktopId = Data.strToLong(conn.getRequest().getParameter("desktopId"));
 		Long desktopId = conn.getLong("desktopId");
 		String desktopName = conn.getString("desktopName");
@@ -61,9 +61,9 @@ public class Desktop extends ActionServlet {
 		try {
 			util = new PortalUtil();
 			if (desktopId != null)
-				bean = new TableUtil("roth").get(DesktopBean.class, util.applyParameters("desktop_id = {1}", desktopId));
+				bean = new TableUtil("roth").get(DesktopExtBean.class, util.applyParameters("desktop_id = {1}", desktopId));
 			else if (desktopName != null)
-				bean = new TableUtil("roth").get(DesktopBean.class, util.applyParameters("desktop_name = {1}", desktopName));
+				bean = new TableUtil("roth").get(DesktopExtBean.class, util.applyParameters("desktop_name = {1}", desktopName));
 		}
 		catch (Exception e) { return returnLogException(e, conn, "failure"); }
 		putBean(bean, "desktop", "request", conn);
@@ -79,9 +79,9 @@ public class Desktop extends ActionServlet {
 	
 	@Action(forwards = { @Forward(name = "success", action = "load") },
             responses = { @Response(name = "failure", httpStatusCode = 500) })
-	@Post(beans = { @Bean(name = "desktop", scope = "request", beanClass = DesktopBean.class) })
+	@Post(beans = { @Bean(name = "desktop", scope = "request", beanClass = DesktopExtBean.class) })
 	public String save(ActionConnection conn) {
-		DesktopBean desktop = getBean(0, conn);
+		DesktopExtBean desktop = getBean(0, conn);
 		desktop.setUpdatedBy(conn.getRequest().getUserPrincipal().getName());
 		try { new PortalUtil().save(desktop); }
 		catch (Exception e) { return returnLogException(e, conn, "failure"); }
@@ -92,7 +92,7 @@ public class Desktop extends ActionServlet {
                          @Forward(name = "return", path = "/configuration/index.jsp") },
             responses = { @Response(name = "failure", httpStatusCode = 500) })
 	public String delete(ActionConnection conn) {
-		DesktopBean desktop = new DesktopBean();
+		DesktopExtBean desktop = new DesktopExtBean();
 		desktop.setDesktopId(Data.strToLong(conn.getRequest().getParameter("desktopId")));
 		try { new PortalUtil().delete(desktop); }
 		catch (Exception e) { return returnLogException(e, conn, "failure"); }
@@ -129,7 +129,6 @@ public class Desktop extends ActionServlet {
 	@Post(beans = { @Bean(name = "desktopLink", scope = "request", beanClass = DesktopLinkBean.class) })
 	public String saveLink(ActionConnection conn) {
 		DesktopLinkBean bean = getBean(0, conn);
-		bean.setUpdatedBy(getUserName(conn));
 		try { new PortalUtil().save(bean); }
 		catch (Exception e) { return returnLogException(e, conn, "failure"); }
 		return "success";

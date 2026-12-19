@@ -16,49 +16,51 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
+import com.roth.base.util.Data;
 import com.roth.jdbc.annotation.JdbcTable;
+import com.roth.jdbc.annotation.OmitWhenNull;
+import com.roth.jdbc.annotation.PermissiveBinding;
 import com.roth.jdbc.model.StateBean;
 
-@JdbcTable(name = "user_profile",
-           primaryKeyColumns = {"userid", "domain_id"})
+@JdbcTable(name = "user",
+           primaryKeyColumns = {"user_id"})
+@PermissiveBinding(suppressWarnings = true)
 public class UserProfileBean implements Serializable, StateBean {
-    private static final long serialVersionUID = 1L;
-
-    private Long domainId;
-    private String emailWork;
+    private static final long serialVersionUID = 6372691013268643282L;
+    
+    private String alias;
+	private String emailWork;
+	private String nickname;
     private String phoneCell;
     private String phoneWork;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
-    private String userid;
+    private Long userId;
     private String userImage;
 
-    public Long getDomainId() { return domainId; }
-    public void setDomainId(Long domainId) { this.domainId = domainId; }
-
-    public String getEmailWork() { return emailWork; }
+    public String getAlias() { return alias; }
+    public void setAlias(String alias) { this.alias = alias; }
+    
+	public String getEmailWork() { return emailWork; }
     public void setEmailWork(String emailWork) { this.emailWork = emailWork; }
 
+    public String getNickname() { return nickname; }
+    public void setNickname(String nickname) { this.nickname = nickname; }
+    
     public String getPhoneCell() { return phoneCell; }
     public void setPhoneCell(String phoneCell) { this.phoneCell = phoneCell; }
 
     public String getPhoneWork() { return phoneWork; }
     public void setPhoneWork(String phoneWork) { this.phoneWork = phoneWork; }
 
-    public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
+    @OmitWhenNull
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
-    public String getUserid() { return userid; }
-    public void setUserid(String userid) { this.userid = userid; }
-
-    public String getUserImage() { return userImage; }
+    public String getUserImage() { return Data.nvl(userImage, "/images/avatars/0000.webp"); }
     public void setUserImage(String userImage) { this.userImage = userImage; }
-
-    @Override
-    public boolean isNew() { return userid == null || domainId == null; }
+    
+	@Override
+	public boolean isNew() {
+		return false;
+	}
 }

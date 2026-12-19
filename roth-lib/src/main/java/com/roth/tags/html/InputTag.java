@@ -36,6 +36,7 @@ public class InputTag extends HtmlTag {
 	public void setInnerStyle(String innerStyle) { setValue("_innerStyle", innerStyle); }
 	public void setInputStyle(String style) { setStyle(style); }
 	public void setLabel(String label) { setValue("_label", localize(label)); }
+	public void setSubLabel(String subLabel) { setValue("_subLabel", localize(subLabel)); }
 	public void setLabelStyle(String labelStyle) { setValue("_labelStyle", labelStyle); }
 	public void setMaxLength(int maxLength) { setValue("maxlength", maxLength); }
 	public void setOuterStyle(String outerStyle) { setValue("_outerStyle", outerStyle); }
@@ -109,6 +110,10 @@ public class InputTag extends HtmlTag {
 			String label = (String)getRemoveValue("_label");
 			if ((label != null) && label.startsWith("##"))
 				label = Resource.getString(pageContext, label.substring(2));
+			String subLabel = getStringValue("_subLabel");
+			if (subLabel != null) {
+				label += "<span>(%s)</span>".formatted(subLabel);
+			}
 			String title = (String)getValue("title");
 			title = title == null ? "" : attr("title", title);
 			result += tag("label", attr("for", (String)getValue("id")) + attr("class", "cb-toggle fa-stack"), 
@@ -194,6 +199,10 @@ public class InputTag extends HtmlTag {
 		if ((label != null) && label.startsWith("##"))
 			label = Resource.getString(pageContext, label.substring(2));
 		if (label == null) return body;
+		String subLabel = getStringValue("_subLabel");
+		if (subLabel != null) {
+			label += "<span>(%s)</span>".formatted(subLabel);
+		}
 		String lblClass = !isRequired() ? "jlbl" : "jlbl jrequired";
 		String title = (String)getValue("title");
 		title = title == null ? "" : attr("title", title);
@@ -279,6 +288,12 @@ public class InputTag extends HtmlTag {
 		params.put("valueFilenameLabel", Data.nvl(valueFilename, "<span style=\"color: gray;\">Choose a file...</span>"));
 		params.put("size", Data.isEmpty(label) ? size : "");
 		params.put("attributes", Data.nvl(attributes) + " style=\"width:100%;\"");
+		if (attributes.contains("multiple")) {
+			params.put("multiple", "multiple");
+			params.put("onchange", "this.nextElementSibling.innerText = extractFilenames(this.files);");
+		}
+		else 
+			params.put("onchange", "this.nextElementSibling.innerText = extractFilename(this.value);");
 		if (Data.isEmpty(label))
 			return applyTemplate("file", params);
 		else
@@ -320,40 +335,6 @@ public class InputTag extends HtmlTag {
 			return applyTemplate("textarea", params);
 		else
 			return getLabledInput(id, label, title, applyTemplate("textarea", params), size, attributes.contains("required"), attributes.contains("noRender"));
-	}
-	
-	public static String getQuill(String id, String name, String value, String label, String title, String width, String height, String attributes) {
-		if (id == null)
-			throw new IllegalArgumentException("The id argument may not be null.");
-		String size = getSize(width, height); // Data.isEmpty(width) ? "" : String.format(" style=\"width: %s;\"", width);
-		Map<String,String> params = new HashMap<>();
-		params.put("id", id);
-		params.put("label", Data.nvl(label));
-		params.put("name", name);
-		params.put("value", value);
-		params.put("size", Data.isEmpty(label) ? size : "");
-		params.put("attributes", Data.nvl(attributes) + " style=\"width:100%;height:100%;\"");
-		if (Data.isEmpty(label))
-			return applyTemplate("quill", params);
-		else
-			return getLabledInput(id, label, title, applyTemplate("quill", params), size, attributes.contains("required"), attributes.contains("noRender"));
-	}
-	
-	public static String getTinyMce(String id, String name, String value, String label, String title, String width, String height, String attributes) {
-		if (id == null)
-			throw new IllegalArgumentException("The id argument may not be null.");
-		String size = getSize(width, height); // Data.isEmpty(width) ? "" : String.format(" style=\"width: %s;\"", width);
-		Map<String,String> params = new HashMap<>();
-		params.put("id", id);
-		params.put("label", Data.nvl(label));
-		params.put("name", name);
-		params.put("value", value);
-		params.put("size", Data.isEmpty(label) ? size : "");
-		params.put("attributes", Data.nvl(attributes) + " style=\"width:100%;height:100%;\"");
-		if (Data.isEmpty(label))
-			return applyTemplate("tinymce", params);
-		else
-			return getLabledInput(id, label, title, applyTemplate("tinymce", params), size, attributes.contains("required"), attributes.contains("noRender"));
 	}
 	
 	public static String getCodeMirror(String id, String name, String value, String label, String title, String width, String height, String attributes) {

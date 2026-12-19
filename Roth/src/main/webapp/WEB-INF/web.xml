@@ -55,9 +55,11 @@
     <listener-class>com.roth.log.LogContextListener</listener-class>
   </listener>
    -->
+   <!-- 
   <listener>
     <listener-class>com.roth.schedule.ScheduleContextListener</listener-class>
   </listener>
+   -->
   <error-page>
     <location>/error.jsp</location>
   </error-page>

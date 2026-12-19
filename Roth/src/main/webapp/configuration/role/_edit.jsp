@@ -18,7 +18,7 @@ limitations under the License.
 <%@taglib uri="roth" prefix="r"%>
 <%@taglib uri="roth-functions" prefix="rf"%>
 
-<c:set var="params" value="roleName=${param['roleName']}"/>
+<c:set var="params" value="roleName=${param['roleName']}&roleId=${param['roleId']}"/>
 <r:tabset>
     <r:option caption="Role" value="roles" pageId="roledata" iconName="shield-alt" selected="true"/>
     <c:if test="${!empty param['roleName']}">

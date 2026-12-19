@@ -27,8 +27,17 @@ limitations under the License.
     <r:column caption="Domain ID" dataSource="domainId" width="40" key="true" visible="false"/>
     <r:column caption="Name" dataSource="domainName" width="100" key="true"/>
     <r:column caption="Description" dataSource="description" width="300"/>
+    <r:column caption="Password Requirements/Options" dataSource="pwdMinLength" width="230">
+    	${rf:nvl(rowData.pwdMinLength, '-')}/${rf:nvl(rowData.pwdShelfLife, '-')}/${rf:nvl(rowData.pwdRememberCount, '-')}
+    	&nbsp;
+    	${rowData.pwdRequireMixed eq 'Y' ? 'A' : '-'}/${rowData.pwdRequireNumber eq 'Y' ? '0' : '-'}/${rowData.pwdRequireSpecial eq 'Y' ? '#' : '-'}
+    	&nbsp;
+    	${rowData.pwdMaxExpiredAge}/${rowData.pwdAllowReset eq 'Y' ? 'R' : '-'}
+    </r:column>
+    <r:column caption="Created By" dataSource="createdBy" width="160"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="160"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
     
     <c:if test="${rf:isUserInRole(pageContext, 'SecurityAdmin')}">
         <r:button type="add" action="/Domain/edit"/>

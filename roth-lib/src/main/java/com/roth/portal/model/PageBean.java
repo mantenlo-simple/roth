@@ -16,30 +16,29 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 import com.roth.base.util.Data;
 import com.roth.jdbc.annotation.JdbcLookup;
 import com.roth.jdbc.annotation.JdbcTable;
+import com.roth.jdbc.model.AuditBean;
 import com.roth.jdbc.model.EnhancedBean;
-import com.roth.jdbc.model.StateBean;
 
 @JdbcTable(schema = "roth", name = "page",
 	       primaryKeyColumns = {"book_id", "portlet_id"})
-public class PageBean implements Serializable, StateBean, EnhancedBean {
+public class PageBean extends AuditBean implements Serializable, EnhancedBean {
 	private static final long serialVersionUID = -2210728133010715092L;
 
+	private Long pageId;
 	private Long bookId;
 	private Long portletId;
 	private String pageTitle;
 	private Long sequence;
-	private String createdBy;
-	private LocalDateTime createdDts;
-	private String updatedBy;
-	private LocalDateTime updatedDts;
 	
 	private String bookName;
 	private String portletName;
+	
+	public Long getPageId() { return pageId; }
+	public void setPageId(Long pageId) { this.pageId = pageId; }
 	
 	public Long getBookId() { return bookId; }
 	@JdbcLookup(table = "book", key = "book_id", value = "book_name", valueField = "bookName")
@@ -55,18 +54,6 @@ public class PageBean implements Serializable, StateBean, EnhancedBean {
 	public Long getSequence() { return sequence; }
 	public void setSequence(Long sequence) { this.sequence = sequence; }
 
-	public String getCreatedBy() { return createdBy; }
-	public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
-	
-	public LocalDateTime getCreatedDts() { return createdDts; }
-	public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
-	
-	public String getUpdatedBy() { return updatedBy; }
-	public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-	public LocalDateTime getUpdatedDts() { return updatedDts; }
-	public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
 	public String getBookName() { return bookName; }
 	public void setBookName(String bookName) { this.bookName = bookName; }
 	
@@ -75,37 +62,44 @@ public class PageBean implements Serializable, StateBean, EnhancedBean {
 	
 	@Override
 	public boolean isNew() { 
-		boolean result = updatedDts == null; 
+		boolean result = pageId == null;
+		setAudit(result);
 		return result;
 	}
 
 	@Override
 	public boolean equals(Object other) {
 		if (other != null && other instanceof PageBean otherPage)
-			return Data.eq(bookId, otherPage.bookId) &&
+			return Data.eq(pageId, otherPage.pageId) &&
+				   Data.eq(bookId, otherPage.bookId) &&
 				   Data.eq(portletId, otherPage.portletId) &&
 				   Data.eq(pageTitle, otherPage.pageTitle) &&
 				   Data.eq(sequence, otherPage.sequence) &&
-				   Data.eq(updatedBy, otherPage.updatedBy) &&
-				   Data.eq(updatedDts, otherPage.updatedDts);
+				   Data.eq(getCreatedBy(), otherPage.getCreatedBy()) &&
+				   Data.eq(getCreatedDts(), otherPage.getCreatedDts()) &&
+				   Data.eq(getUpdatedBy(), otherPage.getUpdatedBy()) &&
+				   Data.eq(getUpdatedDts(), otherPage.getUpdatedDts());
 		else
 			return false;
 	}
 	
 	@Override
 	public int hashCode() {
-		return Data.complexHashCode(bookId, portletId, pageTitle, sequence, updatedBy, updatedDts);
+		return Data.complexHashCode(pageId, bookId, portletId, pageTitle, sequence, getCreatedBy(), getCreatedDts(), getUpdatedBy(), getUpdatedDts());
 	}
 
 	@Override
 	public EnhancedBean copy() {
 		PageBean dest = new PageBean();
+		dest.pageId = pageId;
     	dest.bookId = bookId;
     	dest.portletId = portletId;
     	dest.pageTitle = pageTitle;
     	dest.sequence = sequence;
-    	dest.updatedBy = updatedBy;
-    	dest.updatedDts = updatedDts;
+    	dest.setCreatedBy(getCreatedBy());
+    	dest.setCreatedDts(getCreatedDts());
+    	dest.setUpdatedBy(getUpdatedBy());
+    	dest.setUpdatedDts(getUpdatedDts());
     	return dest;
     }
 
@@ -116,8 +110,8 @@ public class PageBean implements Serializable, StateBean, EnhancedBean {
 			portletId = sourcePage.portletId;
 			pageTitle = sourcePage.pageTitle;
 			sequence = sourcePage.sequence;
-			updatedBy = sourcePage.updatedBy;
-			updatedDts = sourcePage.updatedDts;
+			setUpdatedBy(sourcePage.getUpdatedBy());
+			setUpdatedDts(sourcePage.getUpdatedDts());
 		}
 	}
 }

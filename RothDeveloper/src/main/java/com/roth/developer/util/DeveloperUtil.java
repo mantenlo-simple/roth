@@ -232,10 +232,15 @@ public class DeveloperUtil extends MetaUtil {
 		// Remove jndi_setting entries that no longer apply, and insert any new jndi names with default settings
 		String[] statements = {
 			applyParameters("DELETE FROM jndi_setting WHERE jndi_name NOT IN ({sql: 1})", list), 
-			applyParameters("INSERT INTO jndi_setting (jndi_setting_id, jndi_name, updated_by, updated_dts) " +
-				            "SELECT 0, jndi_name, {1}, SYSDATE() FROM ({sql: 2}) x " +
-				            "WHERE NOT EXISTS (SELECT 1 FROM jndi_setting WHERE jndi_name = x.jndi_name)", 
-				            "SYSTEM", "SELECT " + list.replaceAll(", ", " AS jndi_name UNION ALL SELECT ") + " AS jndi_name")
+			applyParameters("""
+					INSERT INTO jndi_setting (jndi_name, created_by, created_dts, updated_by, updated_dts)
+				    SELECT jndi_name, 'SYSTEM', SYSDATE(), 'SYSTEM', SYSDATE()
+				      FROM ({sql: 1}) x
+				     WHERE NOT EXISTS
+				           (SELECT 1 
+				              FROM jndi_setting 
+				             WHERE jndi_name = x.jndi_name)
+					""", "SELECT " + list.replaceAll(", ", " AS jndi_name UNION ALL SELECT ") + " AS jndi_name")
 		};
 		Log.logDebug(statements[0], null, "getJndiNameSettings");
 		Log.logDebug(statements[1], null, "getJndiNameSettings");

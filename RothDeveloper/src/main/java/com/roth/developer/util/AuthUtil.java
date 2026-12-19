@@ -5,7 +5,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-    http://www.apache.org/licenses/LICENSE-2.0
+	http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,34 +29,28 @@ public class AuthUtil extends JdbcUtil {
 
 	public AuthUtil() throws SQLException { super(); }
 	
-	protected String getPassword(String userid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
-        String statement = "SELECT password " + 
+	protected String getPassword(Long userId) throws SQLException {
+		String statement = "SELECT password " + 
 							 "FROM user " +
-							"WHERE userid = {1} " +
-							  "AND domain_id = (SELECT domain_id " +
-							                     "FROM domain " + 
-							                    "WHERE domain_name = {2})";
-        statement = applyParameters(statement, _userid, _domain);
-        return execQuery(statement, String.class);
-    }
+							"WHERE user_id = {1}";
+		statement = applyParameters(statement, userId);
+		return execQuery(statement, String.class);
+	}
 	
 	/*
 	protected String digest(String source, String type) {
-        if (source == null) return null;
-        try { 
-        	MessageDigest md = MessageDigest.getInstance(type);
-        	md.reset();
-        	return HexUtils.toHexString(md.digest(source.getBytes()));
-        }
-        catch (Exception e) {
-        	Log.logException(e, null);
-        	return null; 
-        }
-    }
-    */
+		if (source == null) return null;
+		try { 
+			MessageDigest md = MessageDigest.getInstance(type);
+			md.reset();
+			return HexUtils.toHexString(md.digest(source.getBytes()));
+		}
+		catch (Exception e) {
+			Log.logException(e, null);
+			return null; 
+		}
+	}
+	*/
 	
 	public static String digest(String source, String algorithm) {
 		if (algorithm.equals("SHA3-512"))
@@ -66,21 +60,21 @@ public class AuthUtil extends JdbcUtil {
 	}
 	
 	protected boolean compareCredentials(String stored, String entered) {
-        if (stored == null) return false;
-        String compare = (stored.length() == 256) ? digest(entered, "SHA3-512")
-		  		       : (stored.length() == 128) ? digest(entered, "SHA-512")
+		if (stored == null) return false;
+		String compare = (stored.length() == 256) ? digest(entered, "SHA3-512")
+		  			   : (stored.length() == 128) ? digest(entered, "SHA-512")
 				  	   : (stored.length() ==  64) ? digest(entered, "SHA-256")
-		  		       : (stored.length() ==  40) ? digest(entered, "SHA") 
-		               : (stored.length() ==  32) ? digest(entered, "MD5")
-		               : entered;
-        return stored.equals(compare);
-    }
+		  			   : (stored.length() ==  40) ? digest(entered, "SHA") 
+					   : (stored.length() ==  32) ? digest(entered, "MD5")
+					   : entered;
+		return stored.equals(compare);
+	}
 	
-	public boolean isAuthorized(String userid, String password) {
-		if ((userid == null) || (password == null)) return false;
-		try { return compareCredentials(getPassword(userid), password); }
+	public boolean isAuthorized(Long userId, String password) {
+		if ((userId == null) || (password == null)) return false;
+		try { return compareCredentials(getPassword(userId), password); }
 		catch (SQLException e) {
-			Log.logException(e, userid);
+			Log.logException(e, null);
 			return false;
 		}
 	}

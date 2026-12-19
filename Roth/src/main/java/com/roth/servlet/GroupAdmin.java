@@ -20,20 +20,22 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Set;
-
-import jakarta.servlet.annotation.WebServlet;
+import java.util.stream.Collectors;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.groupadmin.db.GroupAdminUtil;
 import com.roth.portal.db.PortalUtil;
-import com.roth.portal.model.UserBean;
 import com.roth.portal.model.UserDomainBean;
-import com.roth.portal.model.UserGroupBean;
-import com.roth.portal.model.UserProfile;
-import com.roth.portal.model.UserRoleBean;
+import com.roth.portal.model.UserExtBean;
+import com.roth.portal.model.UserGroupExtBean;
+import com.roth.portal.model.UserGroupTreeNode;
+import com.roth.portal.model.UserRoleExtBean;
 import com.roth.servlet.annotation.ActionServletSecurity;
+
+import jakarta.servlet.annotation.WebServlet;
 
 @WebServlet(urlPatterns = "/GroupAdmin/*")
 @ActionServletSecurity(roles = "GroupAdmin")
@@ -47,166 +49,175 @@ public class GroupAdmin extends ActionServlet {
 	    return result;
 	}
 	
-	@Action(forwards = { @Forward(name = "success", path = "_index.jsp"),
+	@Action(forwards = { @Forward(name = SUCCESS, path = "_index.jsp"),
 	                     @Forward(name = "reload", path = "_users.jsp") })
 	public String begin(ActionConnection conn) {
 	    try {
 	    	GroupAdminUtil util = new GroupAdminUtil();
-	        putBean(util.getUsers(conn.getUserName()), "users", "request", conn);
-	        LinkedHashMap<String,String> groups = util.getGroups(getUserName(conn));
-	        putBean(groups, "groups", "request", conn);
-	        putBean(new PortalUtil().getDomains(), "domains", "request", conn);
-	        if (groups != null)  putBean(util.getRoles(setToCsv(groups.keySet())), "roles", "request", conn);
+	        putBean(conn.getDomainName(), "domainName", "request", conn);
+	    	List<UserExtBean> users = util.getList(UserExtBean.class, util.applyParameters("domain_id = {1} AND protect = 'N'", conn.getDomainId()));
+	        putBean(users, "users", "request", conn);
 	    }
 	    catch (SQLException e) { e.printStackTrace(); }
-	    return Data.nvl(getCallingActionName(conn)).equals("save") ? "reload" : "success";
+	    return Data.nvl(getCallingActionName(conn)).equals("save") ? "reload" : SUCCESS;
 	}
 	
-	@Action(forwards = { @Forward(name = "success", path = "user/_edit.jsp") })
+	@Action(forwards = { @Forward(name = SUCCESS, path = "user/_edit.jsp") })
 	public String edit(ActionConnection conn) {
 	    try {
-	        String userid = conn.getString("userid");
-	        Long domainId = conn.getLong("domainId");
 	        GroupAdminUtil util = new GroupAdminUtil();
-	        String filter = util.applyParameters("userid = {1} and domain_id = {2}", userid, domainId);
-	        UserBean user = (userid == null) ? new UserBean() : (UserBean)util.get(UserBean.class, filter); 
+	        Long userId = conn.getLong("userId");
+	        // Strengthened filter in case the user tries to do something nefarious with the URL and userId parameter.  This will ensure that they can only access users in their own domain and that are not protected.
+	        String filter = util.applyParameters("user_id = {1} AND domain_id = {2} AND protect = 'N'", userId, conn.getDomainId());
+	        UserExtBean user = util.get(UserExtBean.class, filter); 
+	        if (user == null) {
+	        	user = new UserExtBean();
+	        	user.setDomainId(conn.getDomainId());
+	        }
 	        putBean(user, "user", "request", conn);
-	        putBean(new PortalUtil().getDomainId(conn.getDomainName()), "domainId", "request", conn);
-	        putBean(new PortalUtil().getDomains(), "domains", "request", conn);
-	        putBean(UserProfile.getUserProfile(userid, domainId), "profile", "request", conn);
 	    }
 	    catch (SQLException e) { e.printStackTrace(); }
-	    return "success";
+	    return SUCCESS;
 	}
 	
-	@Action(forwards = { @Forward(name = "success", action = "begin") },
+	@Action(forwards = { @Forward(name = SUCCESS, action = BEGIN) },
 	        responses = { @Response(name = "failure", httpStatusCode = 500) })
-	@Post(beans = { @Bean(name = "user", scope = "request", beanClass = UserBean.class),
-	                @Bean(name = "profile", beanClass = UserProfile.class, scope = "request") })
+	@Post(beans = { @Bean(name = "user", beanClass = UserExtBean.class) })
     public String save(ActionConnection conn) {
-	    UserBean user = getBean(0, conn);
-	    UserProfile profile = getBean(1, conn);
+	    UserExtBean user = getBean(0, conn);
         try {
             GroupAdminUtil util = new GroupAdminUtil();
-            boolean isNew = user.getUpdatedDts() == null;
-            if (!isNew && (user.getPassword() == null)) {
-                UserBean bean = util.get(UserBean.class, util.applyParameters("userid = {1} AND domain_id = {2}", user.getUserid(), user.getDomainId()));
-                user.setPassword(bean.getPassword());
+            boolean isNew = user.getUserId() == null;
+            if (isNew) {
+				user.setDomainId(conn.getDomainId()); // Enforce domain to prevent nefarious users from trying to create users in other domains.
+				user.setProtect("N"); // Enforce protect to prevent nefarious users from trying to create protected users.
+			}
+            else {
+            	// This will produce an error if the user tries to update a user that is not in their domain or that is protected, which is the desired behavior.  
+            	// This will also ensure that they cannot change the domain or protect status of the user.
+                UserExtBean bean = util.get(UserExtBean.class, util.applyParameters("user_id = {1} AND domain_id = {2} AND protect = 'N'", user.getUserId(), conn.getDomainId()));
+                bean.setName(user.getName());
+                bean.setEmailWork(user.getEmailWork());
+                bean.setPhoneCell(user.getPhoneCell());
+                bean.setPhoneWork(user.getPhoneWork());
+                if (user.getPassword() != null) 
+                	bean.setPassword(user.getPassword());
+                user = bean;
             }
-            user.setProtect("N");
-            user.setUpdatedBy(getUserName(conn));
+            user.setUpdatedBy(conn.getDomainUsername());
             util.save(user);
-            profile.setUserid(user.getUserid());
-			profile.setDomainId(user.getDomainId());
-			profile.setUpdatedBy(getUserName(conn));
-			UserProfile.setUserProfile(profile);
         }
         catch (SQLException e) { 
             String errorMessage = "<span>An unknown error has occurred.</span>";
             if (e.getMessage().contains("Duplicate entry")) 
                 errorMessage = "<span>A user with the specified ID already exists.</span>";
             else 
-                e.printStackTrace();
+                Log.logException(e, conn.getDomainUsername());
             try { 
                 conn.getResponse().getWriter().write(errorMessage); 
                 return "failure"; 
             }
-            catch (IOException e2) { e2.printStackTrace(); }
+            catch (IOException e2) { 
+            	Log.logException(e2, conn.getDomainUsername()); 
+            }
         }
-        return "success";
+        return SUCCESS;
     }
 	
-	@Action(forwards = { @Forward(name = "success", action = "begin") })
+	@Action(forwards = { @Forward(name = SUCCESS, action = BEGIN) })
     public String delete(ActionConnection conn) {
 	    // Hmmm... probably dont' want to do this here...
-        return "success";
+        return SUCCESS;
     }
 	
 	// ------- Domains -------
-	@Action(forwards = { @Forward(name = "success", path = "user/__domains.jsp") })
+	@Action(forwards = { @Forward(name = SUCCESS, path = "user/__domains.jsp") })
     public String loadDomains(ActionConnection conn) {
 		String userid = conn.getString("userid");
-		try { conn.getRequest().setAttribute("userDomains", new GroupAdminUtil().getUserDomains(userid, conn.getUserName())); } 
-		catch (Exception e) { Log.logException(e, conn.getUserName()); }
-		return "success";
+		try { conn.getRequest().setAttribute("userDomains", new GroupAdminUtil().getUserDomains(userid, conn.getDomainUsername())); } 
+		catch (Exception e) { Log.logException(e, conn.getDomainUsername()); }
+		return SUCCESS;
 	}
 	
-	@Action(forwards = { @Forward(name = "success", action = "loadDomains") })
+	@Action(forwards = { @Forward(name = SUCCESS, action = "loadDomains") })
 	@Post(beans = { @Bean(name = "userDomains", scope = "request", beanClass = UserDomainBean.class, typeClass = ArrayList.class) })
 	public String saveDomains(ActionConnection conn) {
 		ArrayList<UserDomainBean> beans = getBean(0, conn);
 		String userid = conn.getString("userid");
 		for (int i = 0; i < beans.size(); i++)
-			beans.get(i).setUpdatedBy(getUserName(conn));
+			beans.get(i).setUpdatedBy(conn.getDomainUsername());
 		try { new PortalUtil().saveUserDomains(beans, userid, null); }
-		catch (SQLException e) { Log.logException(e, conn.getUserName()); }
-    	return "success";
+		catch (SQLException e) { Log.logException(e, conn.getDomainUsername()); }
+    	return SUCCESS;
 	}
 	
 	// ------- Groups --------
-	@Action(forwards = { @Forward(name = "success", path = "user/__groups.jsp") })
+	@Action(forwards = { @Forward(name = SUCCESS, path = "user/__groups.jsp") })
 	public String loadGroups(ActionConnection conn) {
 	    try {
 	        GroupAdminUtil util = new GroupAdminUtil();
-	        putBean(util.getGroups(getUserName(conn)), "groups", "request", conn);
+	        putBean(util.getGroups(conn.getUserId()), "groups", "request", conn);
 	        String userid = conn.getString("userid");
 	        
-	        ArrayList<UserGroupBean> groups = util.getUserGroups(getUserName(conn), userid);
+	        List<UserGroupExtBean> groups = util.getUserGroups(conn.getDomainUsername(), userid);
+	        List<UserGroupTreeNode> nodes = groups.stream().map(e -> new UserGroupTreeNode(e)).collect(Collectors.toList());
+	        
 			if (groups != null)
-				for (int i = 1; i < groups.size(); i++)
-				    if (groups.get(i).getLevel() > 0)
-				    	for (int j = 0; j < i; j++)
-				    		if (groups.get(j).getLevel() == 0)
-				    			groups.get(j).addChild(groups.get(i));
-			
+				for (UserGroupTreeNode nodei : nodes) {
+				    if (nodei.getTreeNode().getLevel() > 0)
+				    	for (UserGroupTreeNode nodej : nodes) {
+				    		if (nodej.getTreeNode().getLevel() == 0)
+				    			nodej.getTreeNode().addChild(nodei.getTreeNode());
+				    	}
+				}
 			putBean(groups, "userGroups", "request", conn);
 	    }
 	    catch (SQLException e) { e.printStackTrace(); }
-	    return "success";
+	    return SUCCESS;
 	}
 	
-	@Action(forwards = { @Forward(name = "success", action = "loadGroups") })
-    @Post(beans = { @Bean(name = "userGroups", scope = "request", beanClass = UserGroupBean.class, typeClass = ArrayList.class) })
+	@Action(forwards = { @Forward(name = SUCCESS, action = "loadGroups") })
+    @Post(beans = { @Bean(name = "userGroups", scope = "request", beanClass = UserGroupExtBean.class, typeClass = ArrayList.class) })
     public String saveGroups(ActionConnection conn) {
-        ArrayList<UserGroupBean> beans = getBean(0, conn);
-        String userid = conn.getString("userid");
+        ArrayList<UserGroupExtBean> beans = getBean(0, conn);
+        Long userId = conn.getLong("userId");
         for (int i = 0; i < beans.size(); i++)
             if (beans.get(i) != null)
                 beans.get(i).setCreatedBy(conn.getRequest().getUserPrincipal().getName());
-        try { new GroupAdminUtil().saveUserGroups(beans, userid, null); }
+        try { new GroupAdminUtil().saveUserGroups(beans, userId, null); }
         catch (SQLException e) { e.printStackTrace(); }
-        return "success";
+        return SUCCESS;
     }
 	
 	// ------- Roles --------
-    @Action(forwards = { @Forward(name = "success", path = "user/__roles.jsp") })
+    @Action(forwards = { @Forward(name = SUCCESS, path = "user/__roles.jsp") })
     public String loadRoles(ActionConnection conn) {
         try {
         	GroupAdminUtil util = new GroupAdminUtil();
-            LinkedHashMap<String,String> groups = util.getGroups(getUserName(conn));
+            LinkedHashMap<String,String> groups = util.getGroups(conn.getUserId());
             String userid = conn.getRequest().getParameter("userid");
             if (groups != null) putBean(util.getUserRoles(setToCsv(groups.keySet()), userid), "userRoles", "request", conn);
         }
         catch (SQLException e) { e.printStackTrace(); }
-        return "success";
+        return SUCCESS;
     }
     
-    @Action(forwards = { @Forward(name = "success", action = "loadRoles") })
-    @Post(beans = { @Bean(name = "userRoles", scope = "request", beanClass = UserRoleBean.class, typeClass = ArrayList.class) })
+    @Action(forwards = { @Forward(name = SUCCESS, action = "loadRoles") })
+    @Post(beans = { @Bean(name = "userRoles", scope = "request", beanClass = UserRoleExtBean.class, typeClass = ArrayList.class) })
     public String saveRoles(ActionConnection conn) {
-        ArrayList<UserRoleBean> beans = getBean(0, conn);
-        String userid = conn.getRequest().getParameter("userid");
+        ArrayList<UserRoleExtBean> beans = getBean(0, conn);
+        Long userId = conn.getLong("userId");
         for (int i = 0; i < beans.size(); i++)
             beans.get(i).setCreatedBy(conn.getRequest().getUserPrincipal().getName());
-        try { new GroupAdminUtil().saveUserRoles(beans, userid, null); }
+        try { new GroupAdminUtil().saveUserRoles(beans, userId, null); }
         catch (SQLException e) { e.printStackTrace(); }
-        return "success";
+        return SUCCESS;
     }
     
     // ------- Properties --------
-    @Action(forwards = { @Forward(name = "success", path = "user/__properties.jsp") })
+    @Action(forwards = { @Forward(name = SUCCESS, path = "user/__properties.jsp") })
     public String loadProperties(ActionConnection conn) {
-        return "success";
+        return SUCCESS;
     }
 }
  

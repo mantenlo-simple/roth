@@ -47,27 +47,27 @@ public class Setting extends ActionServlet {
 	public String save(ActionConnection conn) {
 		try {
 			SmtpSettings smtp = getBean(0, conn);
-			smtp.save(conn.getUserName());
+			smtp.save(conn.getDomainUsername());
 			MailSettings mail = getBean(1, conn);
-			mail.save(conn.getUserName());
+			mail.save(conn.getDomainUsername());
 			JdbcSettings jdbc = getBean(2, conn);
-			jdbc.save(conn.getUserName());
+			jdbc.save(conn.getDomainUsername());
 			MiscSettings misc = new MiscSettings();
 			misc.setValueList(conn.getString("misc"));
-			misc.save(conn.getUserName());
+			misc.save(conn.getDomainUsername());
 			
 			//JdbcUtil.settings.setQueryTimeout(jdbc.getQueryTimeout());
 			Channel channel = SettingContextListener.getChannel();
 			if (channel != null) {
 				try { channel.send(channel.getMembers(), 
 						           new SettingsChannelMessage(jdbc.getQueryTimeout(),
-						                                     conn.getUserName()), 
+						                                     conn.getDomainUsername()), 
 						           Channel.SEND_OPTIONS_DEFAULT); }
 				catch (ChannelException e) { returnLogException(e, conn, "failure"); }
 			}
 			String origin = "servlets.Setting";
 			String message = "Changing JdbcBean.queryTimeout to: " + jdbc.getQueryTimeout() + ".";
-			Log.log("MESSAGE: ", message, origin, conn.getUserName(), false, null);
+			Log.log("MESSAGE: ", message, origin, conn.getDomainUsername(), false, null);
 		}
 		catch (Exception e) { return returnLogException(e, conn, "failure"); }
 		return "success";

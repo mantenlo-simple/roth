@@ -90,9 +90,9 @@
 <template id="file">
 	<div class="roth-input">
 		<input id="${id}Filename" type="hidden" name="${nameFilename}" value="${valueFilename}">
-		<input id="${id}" type="file" name="${name}" accept="${accept}" onchange="this.nextElementSibling.innerText = extractFilename(this.value);">
+		<input id="${id}" type="file" name="${name}" accept="${accept}" onchange="${onchange}" ${multiple}>
 		<label for="${id}">${valueFilenameLabel}</label>
-		<div title="Clear value." onclick="_$('${id}Filename').value = ''; this.previousElementSibling.innerHTML = span('Choose a file...', 'color: gray;');"><i class="fas fa-times"></i></div>
+		<div title="Clear value." onclick="_$('${id}Filename').value = ''; this.previousElementSibling.replaceChildren(Elements.newSpan({text: 'Choose a file...', style: 'color: gray;'}));"><i class="fas fa-times"></i></div>
 	</div>
 </template>
 
@@ -163,7 +163,7 @@
 
 <template id="menuitem">
 	<li>
-		<a id="${id}" href="${href}" onclick="if (this.href !== '#') this.blur(); ${onclick}">
+		<a id="${id}" href="${href}" ${data-desktop} onclick="if (this.href !== '#') this.blur(); ${onclick}" onauxclick="const rawHref = this.getAttribute('href') || ''; if (event.button === 1 && rawHref !== '#' && !rawHref.toLowerCase().startsWith('javascript:')) { this.blur(); navigate(this, true); return false; }">
 			<span>
 				<div class="item-icon">${itemicon}</div><span>${caption}</span>${dropicon}
 			</span>

@@ -2,8 +2,8 @@ package com.roth.portal.util;
 
 import java.io.Serializable;
 
-import com.roth.portal.model.BookBean;
-import com.roth.portal.model.DesktopBean;
+import com.roth.portal.model.BookTreeNode;
+import com.roth.portal.model.DesktopExtBean;
 import com.roth.portal.model.PageBean;
 import com.roth.portal.model.PortletBean;
 import com.roth.portal.model.RoleBean;
@@ -13,10 +13,10 @@ public class PortalConfig implements Serializable {
 	
 	private RoleBean[] roles;
 	private PortletBean[] portlets;
-	private BookBean[] books;
+	private BookTreeNode[] books;
 	private PageBean[] pages;
 	private String[] themes;
-	private DesktopBean[] desktops;
+	private DesktopExtBean[] desktops;
 	
 	public RoleBean[] getRoles() { return roles; }
 	public void setRoles(RoleBean[] roles) { this.roles = roles; }
@@ -24,8 +24,8 @@ public class PortalConfig implements Serializable {
 	public PortletBean[] getPortlets() { return portlets; }
 	public void setPortlets(PortletBean[] portlets) { this.portlets = portlets; }
 	
-	public BookBean[] getBooks() { return books; }
-	public void setBooks(BookBean[] books) { this.books = books; }
+	public BookTreeNode[] getBooks() { return books; }
+	public void setBooks(BookTreeNode[] books) { this.books = books; }
 	
 	public PageBean[] getPages() { return pages; }
 	public void setPages(PageBean[] pages) { this.pages = pages; }
@@ -33,6 +33,6 @@ public class PortalConfig implements Serializable {
 	public String[] getThemes() { return themes; }
 	public void setThemes(String[] themes) { this.themes = themes; }
 	
-	public DesktopBean[] getDesktops() { return desktops; }
-	public void setDesktops(DesktopBean[] desktops) { this.desktops = desktops; }
+	public DesktopExtBean[] getDesktops() { return desktops; }
+	public void setDesktops(DesktopExtBean[] desktops) { this.desktops = desktops; }
 }

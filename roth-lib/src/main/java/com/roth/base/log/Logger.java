@@ -14,6 +14,8 @@ import java.util.List;
 
 import com.roth.base.util.Data;
 import com.roth.export.annotation.JsonCollection;
+import com.roth.realm.RothPrincipal;
+import com.roth.servlet.ActionServlet;
 
 public class Logger {
 	
@@ -118,7 +120,8 @@ public class Logger {
 	 */
 	public void log(String msgType, String msg, String origin, String userid, boolean error, Throwable t) {
 		String dts = Data.dtsToStr(LocalDateTime.now());
-		String message = String.format("%s (userid: %s) %s\"%s\" - %s", dts, Data.nvl(userid, "[not available]"), msgType, msg, origin);
+		RothPrincipal principal = ActionServlet.getThreadPrincipal();
+		String message = String.format("%s (userid: %s) %s\"%s\" - %s", dts, Data.nvl(userid, principal != null ? principal.getDomainUsername() : "[not available]"), msgType, msg, origin);
 		println(message, logFilename, errFilename, error);
 		
 		if (error && t != null && logStackTrace)
@@ -136,9 +139,11 @@ public class Logger {
 	 * @param logCode
 	 */
 	public void logException(String msg, String userid, Exception e, String logCode, String origin) {
+		if (logLevel.getLevel() < LogLevel.EXCEPTION.getLevel()) 
+			return;
 		if ((logCode != null) && (!Data.in(logCode, logCodes)))
 			return;
-		String msgType = "EXCEPTION: " + e.getClass().getCanonicalName();
+		String msgType = "%s: ".formatted(LogLevel.EXCEPTION.toString()) + e.getClass().getCanonicalName();
 		log(msgType, (msg == null ? "" : msg + " | ") + e.getMessage(), origin, userid, true, e);
 	}
 	
@@ -157,7 +162,7 @@ public class Logger {
 			return;
 		if ((logCode != null) && (!Data.in(logCode, logCodes)))
 			return;
-		String msgType = "ERROR: " + ((e == null) ? "" : e.getClass().getCanonicalName());
+		String msgType = "%s: ".formatted(LogLevel.ERROR.toString()) + ((e == null) ? "" : e.getClass().getCanonicalName());
 		log(msgType, msg == null ? "" : msg, origin, userid, true, e);
 	}
 	
@@ -174,7 +179,7 @@ public class Logger {
 			return;
 		if ((logCode != null) && (!Data.in(logCode, logCodes)))
 			return;
-		String msgType = "WARNING: ";
+		String msgType = "%s: ".formatted(LogLevel.WARNING.toString());
 		log(msgType, msg, origin, userid, false, null);
 	}
 	
@@ -191,7 +196,7 @@ public class Logger {
 			return;
 		if ((logCode != null) && (!Data.in(logCode, logCodes)))
 			return;
-		String msgType = "INFO: ";
+		String msgType = "%s: ".formatted(LogLevel.INFO.toString());
 		log(msgType, msg, origin, userid, false, null);
 	}
 
@@ -208,7 +213,24 @@ public class Logger {
 			return;
 		if ((logCode != null) && (!Data.in(logCode, logCodes)))
 			return;
-		String msgType = "DEBUG: ";
+		String msgType = "%s: ".formatted(LogLevel.DEBUG.toString());
+		log(msgType, msg, origin, userid, false, null);
+	}
+	
+	/**
+	 * Log a trace message.
+	 * If a logCode is provided, then this will only log when the logCode is included in 
+	 * this class's logCodes.
+	 * @param msg
+	 * @param userid
+	 * @param logCode
+	 */
+	public void logTrace(String msg, String userid, String logCode, String origin) {
+		if (logLevel.getLevel() < LogLevel.TRACE.getLevel())
+			return;
+		if ((logCode != null) && (!Data.in(logCode, logCodes)))
+			return;
+		String msgType = "%s: ".formatted(LogLevel.TRACE.toString());
 		log(msgType, msg, origin, userid, false, null);
 	}
 	
@@ -225,7 +247,7 @@ public class Logger {
 			return;
 		if ((logCode != null) && (!Data.in(logCode, logCodes)))
 			return;
-		String msgType = "DEBUG (OBJECT): ";
+		String msgType = "%s (OBJECT): ".formatted(LogLevel.DEBUG.toString());
 		if (obj == null)
 			log(msgType, "null", origin, userid, false, null);
 		else {

@@ -20,16 +20,16 @@ import java.io.Serializable;
 public class Link implements Serializable {
 	private static final long serialVersionUID = 3586417498344489073L;
 
-	private String _title;
-	private String _linkUri;
-	private String _target;
+	private String title;
+	private String linkUri;
+	private String target;
 	
-	public String getTitle() { return _title; }
-	public void setTitle(String title) { _title = title; }
+	public String getTitle() { return title; }
+	public void setTitle(String title) { this.title = title; }
 	
-	public String getLinkUri() { return _linkUri; }
-	public void setLinkUri(String linkUri) { _linkUri = linkUri; }
+	public String getLinkUri() { return linkUri; }
+	public void setLinkUri(String linkUri) { this.linkUri = linkUri; }
 	
-	public String getTarget() { return _target; }
-	public void setTarget(String target) { _target = target; }
+	public String getTarget() { return target; }
+	public void setTarget(String target) { this.target = target; }
 }

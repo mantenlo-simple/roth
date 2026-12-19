@@ -28,8 +28,10 @@ limitations under the License.
     <r:column caption="Desktop Name" dataSource="desktopName" width="150" key="true"/>
     <r:column caption="Desktop Title" dataSource="desktopTitle" width="240"/>
     <r:column caption="Description" dataSource="description" width="240"/>
+    <r:column caption="Created By" dataSource="createdBy" width="180"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="180"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
     
     <r:button type="add" action="/Desktop/edit"/>
     <r:button type="edit" action="/Desktop/edit"/>

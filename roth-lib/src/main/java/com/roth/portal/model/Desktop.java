@@ -25,50 +25,55 @@ import com.roth.portal.util.Portal;
 public class Desktop implements Serializable {
 	private static final long serialVersionUID = 6795377816801883796L;
 
-	private BigDecimal _desktopId;
-	private String _desktopTitle;
-	private BigDecimal _bookId;
-	private MenuItem _book;
+	private BigDecimal desktopId;
+	private String desktopName;
+	private String desktopTitle;
+	private BigDecimal bookId;
+	private MenuItem book;
 	//private Link[] _links;
 	//private String _passwordUri;
 	//private String _homeUri;
 	//private String _logoutUri;
-	private BigDecimal _themeId;
-	private Theme _theme;	
+	private BigDecimal themeId;
+	private Theme theme;	
 	
-	private boolean _bookLoaded;
+	private boolean bookLoaded;
 	//private boolean _linksLoaded;
-	private boolean _themeLoaded;
+	private boolean themeLoaded;
 	
-	private String _hostname;
-	public void setHostname(String hostname) { _hostname = hostname; }
+	private String hostname;
+	public void setHostname(String hostname) { this.hostname = hostname; }
 	
-	private boolean _mobile = false;
-	public void setMobile(boolean mobile) { _mobile = mobile; }
-	public boolean getMobile() { return _mobile; }
+	private boolean mobile = false;
+	public void setMobile(boolean mobile) { this.mobile = mobile; }
+	public boolean getMobile() { return mobile; }
 	
-	public BigDecimal getDesktopId() { return _desktopId; }
-	public void setDesktopId(BigDecimal desktopId) { _desktopId = desktopId; }
+	public BigDecimal getDesktopId() { return desktopId; }
+	public void setDesktopId(BigDecimal desktopId) { this.desktopId = desktopId; }
 	
-	public String getDesktopTitle() { return _desktopTitle; }
-	public void setDesktopTitle(String desktopTitle) { _desktopTitle = desktopTitle; }
+	public String getDesktopName() { return desktopName; }
+	public void setDesktopName(String desktopName) { this.desktopName = desktopName; }
 	
-	public BigDecimal getBookId() { return _bookId; }
-	public void setBookId(BigDecimal bookId) { _bookId = bookId; }
+	public String getDesktopTitle() { return desktopTitle; }
+	public void setDesktopTitle(String desktopTitle) { this.desktopTitle = desktopTitle; }
+	
+	public BigDecimal getBookId() { return bookId; }
+	public void setBookId(BigDecimal bookId) { this.bookId = bookId; }
 	
 	public MenuItem getBook() {
-		if (_bookId == null) return null;
+		if (bookId == null) 
+			return null;
 		
-		if (!_bookLoaded) {
+		if (!bookLoaded) {
 			try {
 				Portal p = new Portal();
-				_book = p.getBook(_bookId); 
+				book = p.getBook(bookId); 
 			}
 			catch (SQLException e) { Log.logException(e, null); }
-			_bookLoaded = true;
+			bookLoaded = true;
 		}
 		
-		return _book; 
+		return book; 
 	}
 	
 	//public Link[] getLinks() {
@@ -91,20 +96,21 @@ public class Desktop implements Serializable {
 	//public String getLogoutUri() { return (_logoutUri != null) ? _logoutUri : getTheme().getLogoutUri(); }
 	//public void setLogoutUri(String logoutUri) { _logoutUri = logoutUri; }
 	
-	public BigDecimal getThemeId() { return _themeId; }
-	public void setThemeId(BigDecimal themeId) { _themeId = themeId; _themeLoaded = false; }
+	public BigDecimal getThemeId() { return themeId; }
+	public void setThemeId(BigDecimal themeId) { this.themeId = themeId; themeLoaded = false; }
 	
 	public Theme getTheme() {
-		if (!_themeLoaded) {
+		if (!themeLoaded) {
 			try {
 				Portal p = new Portal();
-				if (_themeId != null) _theme = p.getTheme(_themeId, _hostname, _mobile); 
+				if (themeId != null) 
+					theme = p.getTheme(themeId, hostname, mobile); 
 			}
 			catch (SQLException e) { Log.logException(e, null); }
-			if (_theme == null) _theme = new Theme();
-			_themeLoaded = true;
+			if (theme == null) theme = new Theme();
+			themeLoaded = true;
 		}
 		
-		return _theme;
+		return theme;
 	}
 }

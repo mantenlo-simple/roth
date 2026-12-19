@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 public class BookContentBean implements Serializable {
 	private static final long serialVersionUID = -4858209748453972590L;
 
+	private Long pageId;
 	private Long bookId;
 	private String tableName;
 	private Long tableId;
@@ -29,6 +30,9 @@ public class BookContentBean implements Serializable {
 	private Long sequence;
 	private String updatedBy;
     private LocalDateTime updatedDts;
+	
+    public Long getPageId() { return pageId; }
+	public void setPageId(Long pageId) { this.pageId = pageId; }
 	
 	public Long getBookId() { return bookId; }
 	public void setBookId(Long bookId) { this.bookId = bookId; }

@@ -55,11 +55,13 @@ limitations under the License.
     </r:column>
     <r:column caption="Group ID" dataSource="groupId" width="40" key="true" visible="false"/>        
     <r:column caption="Group Name" dataSource="groupName" width="270" key="true">
-        ${rowData.lineageIcons}${rowData.groupName}
+        ${rowData.treeNode.lineageIcons}${rowData.groupName}
     </r:column>
     <r:column caption="Description" dataSource="description" width="270"/>
+    <r:column caption="Created By" dataSource="createdBy" width="180"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="180"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
     
     <r:button type="add" action="/Group/edit?${params}"/>
     <r:button type="edit" action="/Group/edit?${params}"/>

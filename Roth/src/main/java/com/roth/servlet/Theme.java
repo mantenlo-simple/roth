@@ -15,11 +15,8 @@ limitations under the License.
  */
 package com.roth.servlet;
 
-import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
 import java.util.ArrayList;
-
-import jakarta.servlet.annotation.WebServlet;
 
 import org.apache.tomcat.util.http.fileupload.FileItem;
 
@@ -34,6 +31,8 @@ import com.roth.portal.model.ThemeOverrideBean;
 import com.roth.servlet.annotation.ActionServletSecurity;
 import com.roth.servlet.annotation.Navigation;
 import com.roth.servlet.annotation.SimpleAction;
+
+import jakarta.servlet.annotation.WebServlet;
 
 @WebServlet(urlPatterns = "/Theme/*")
 @ActionServletSecurity(roles = "PortalAdmin")
@@ -76,7 +75,7 @@ public class Theme extends ActionServlet {
 	@Post(beans = { @Bean(name = "theme", scope = "request", beanClass = ThemeBean.class) })
 	public String save(ActionConnection conn) {
 		ThemeBean theme = getBean(0, conn);
-		theme.setUpdatedBy(getUserName(conn));
+		theme.setUpdatedBy(conn.getDomainUsername());
 		try {
 			new PortalUtil().save(theme);
 		} catch (Exception e) {
@@ -138,7 +137,7 @@ public class Theme extends ActionServlet {
 	@Post(beans = { @Bean(name = "themeLink", scope = "request", beanClass = ThemeLinkBean.class) })
 	public String saveLink(ActionConnection conn) {
 		ThemeLinkBean bean = getBean(0, conn);
-		bean.setUpdatedBy(getUserName(conn));
+		bean.setUpdatedBy(conn.getDomainUsername());
 		try {
 			new PortalUtil().save(bean);
 		} catch (Exception e) {
@@ -196,33 +195,27 @@ public class Theme extends ActionServlet {
 
 	@Action(forwards = { @Forward(name = "success", path = "___overrideedit.jsp") })
 	public String editOverride(ActionConnection conn) throws SQLException {
-		ThemeOverrideBean bean = new ThemeOverrideBean();
-		bean.setThemeId(Data.strToLong(conn.getRequest().getParameter("themeId")));
-		bean.setHostName(conn.getRequest().getParameter("hostName"));
-		if (bean.getHostName() != null) {
-			TableUtil util = new TableUtil("roth");
-			bean = util.get(ThemeOverrideBean.class,
-					util.applyParameters("theme_id = {1} AND host_name = {2}", bean.getThemeId(), bean.getHostName()));
-		}
-		putBean(bean, "themeOverride", "request", conn);
-		putBean(new PortalUtil().getThemes(), "themes", "request", conn);
+		Long themeOverrideId = conn.getLong("themeOverrideId");
+		TableUtil util = new TableUtil("roth");
+		String filter = util.applyParameters("theme_override_id = {1}", themeOverrideId);
+		ThemeOverrideBean bean = util.get(ThemeOverrideBean.class, filter);
+		putBean(bean, "themeOverride", conn);
+		putBean(new PortalUtil().getThemes(), "themes", conn);
 		return "success";
 	}
 
 	@Action(forwards = { @Forward(name = "success", action = "loadOverrides") })
-	@Post(beans = { @Bean(name = "themeOverride", scope = "request", beanClass = ThemeOverrideBean.class) })
+	@Post(beans = { @Bean(name = "themeOverride", beanClass = ThemeOverrideBean.class) })
 	public String saveOverride(ActionConnection conn) throws SQLException {
 		ThemeOverrideBean bean = getBean(0, conn);
-		bean.setUpdatedBy(getUserName(conn));
 		new PortalUtil().save(bean);
 		return "success";
 	}
 
 	@Action(forwards = { @Forward(name = "success", action = "loadOverrides") })
+	@Post(beans = { @Bean(name = "themeOverride", beanClass = ThemeOverrideBean.class) })
 	public String deleteOverride(ActionConnection conn) throws SQLException {
-		ThemeOverrideBean bean = new ThemeOverrideBean();
-		bean.setThemeId(Data.strToLong(conn.getRequest().getParameter("themeId")));
-		bean.setHostName(conn.getRequest().getParameter("hostName"));
+		ThemeOverrideBean bean = getBean(0, conn);
 		new PortalUtil().delete(bean);
 		return "success";
 	}
@@ -237,8 +230,9 @@ public class Theme extends ActionServlet {
 		theme.setLinks(util.getList(ThemeLinkBean.class, filter));
 		theme.setOverrides(util.getList(ThemeOverrideBean.class, filter));
 		conn.getResponse().setContentType("application/json");
-		conn.getResponse().addHeader("Content-Disposition",
-				"attachment; filename=\"" + theme.getThemeName().toLowerCase() + ".json\"");
+		conn.getResponse().addHeader("Content-Disposition", """
+				attachment; filename="%s".json"
+				""".formatted(theme.getThemeName().toLowerCase()).trim());
 		conn.printJson(theme);
 
 		/*
@@ -262,12 +256,32 @@ public class Theme extends ActionServlet {
 	public String importTheme(ActionConnection conn) throws Exception {
 		String message = "";
 		for (FileItem item : conn.getFiles(16 * KILOBYTE)) {
+			if (item.getFieldName().startsWith("_") || item.getName() == null || !item.getName().endsWith(".json"))
+				continue;
+			try {
+				ThemeBean theme = JsonUtil.jsonToObj(item.getString("UTF-8"), ThemeBean.class);
+				ArrayList<Object> toInsert = new ArrayList<>();
+				toInsert.add(theme);
+				if (theme.getLinks() != null)
+					toInsert.addAll(theme.getLinks());
+				if (theme.getOverrides() != null)
+					toInsert.addAll(theme.getOverrides());
+				PortalUtil util = new PortalUtil();
+				util.delete(theme); // If it already exists, delete it to be overwritten.
+				util.insert(toInsert);
+				message += (message.isEmpty() ? "" : "<br/>") + "Theme " + theme.getThemeName() + " successfully imported.";
+			}
+			catch (Exception e) {
+				Log.logException(e, conn.getDomainUsername());
+				message += (message.isEmpty() ? "" : "<br/>") + "Theme from file " + item.getName() + " failed import.";
+			}
+			/*
 			if (item.getFieldName().startsWith("_") || item.getName() == null || !item.getName().endsWith(".thm"))
 				continue;
 			String staticTheme = item.getString("UTF-8");
 			ArrayList<ThemeLinkBean> links = new ArrayList<>();
 			ArrayList<ThemeOverrideBean> overrides = new ArrayList<>();
-			ThemeBean theme = new ThemeBean();
+			ThemeExtBean theme = new ThemeExtBean();
 			theme.setStaticTheme(staticTheme, links, overrides);
 			ArrayList<Object> toInsert = new ArrayList<>();
 			toInsert.add(theme);
@@ -277,6 +291,7 @@ public class Theme extends ActionServlet {
 			util.delete(theme); // If it already exists, delete it to be overwritten.
 			util.insert(toInsert);
 			message += (message.isEmpty() ? "" : "<br/>") + "Theme " + theme.getThemeName() + " successfully imported.";
+			*/
 		}
 		if (message.isEmpty())
 			message = "No themes were imported.";

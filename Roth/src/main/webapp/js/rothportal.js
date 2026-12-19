@@ -103,10 +103,13 @@ function loadExtResource(filetype, filename, onload){
 	if (typeof fileref != 'undefined')
 		document.getElementsByTagName('head')[0].appendChild(fileref)
 }
+/*
 var isCMinit = false;
-function initCodeMirror() {
-	if (isCMinit)
+function initCodeMirror(callback) {
+	if (isCMinit) {
+		if (callback) callback();
 		return;
+	}
 	loadExtResource('css', portalRoot + '/codemirror/codemirror.css');
 	loadExtResource('js', portalRoot + '/codemirror/codemirror.js', function() {
 		loadExtResource('js', portalRoot + '/codemirror/xml.js');
@@ -115,20 +118,11 @@ function initCodeMirror() {
 		loadExtResource('js', portalRoot + '/codemirror/vbscript.js');
 		loadExtResource('js', portalRoot + '/codemirror/htmlmixed.js');
 		loadExtResource('js', portalRoot + '/codemirror/sql.js');
+		isCMinit = true;
+		if (callback) callback();
 	});
-	isCMinit = true;
 }
-var isQJSinit = false;
-function initQuillJS() {
-	loadExtResource('css', portalRoot + '/quill/quill.snow.css');
-	loadExtResource('css', portalRoot + '/quill/quill.imageUploader.min.css');
-	loadExtResource('css', portalRoot + '/quill/styles/vs.css');
-	loadExtResource('js', portalRoot + '/quill/highlight.pack.js');
-	loadExtResource('js', portalRoot + '/quill/quill.min.js', function() {
-		loadExtResource('js', portalRoot + '/quill/quill.imageUploader.min.js');
-	});
-	isQJSinit = true;	
-}
+*/
 var isCJSinit = false;
 function initChartJs(bundle) {
 	if (isCJSinit)
@@ -139,169 +133,83 @@ function initChartJs(bundle) {
 		loadExtResource('js', portalRoot + '/chartjs/Chart.min.js');
 	isCJSinit = true;
 }
-var isTinyMCEinit = false;
-function initTinyMCE() {
-	if (isTinyMCEinit)
-		return;
-	loadExtResource('js', portalRoot + '/tinymce/js/prism.js');
-	loadExtResource('js', portalRoot + '/tinymce/js/tinymce.min.js');
-	isTinyMCEinit = true;
-}
-function _reflect(source) {
-	return portalRoot + "/Home/reflect?src=" + encodeURIComponent(source);
-}
 
-function initTinyMCEcontainer(containerId) {
-	let mceInputs = _$(containerId).querySelectorAll(".roth-tinymce");
-	mceInputs.forEach(e => {
-		console.log("attempting to init textarea#" + e.id);
-		initTinyMCEeditor({id: e.id});
-	});
-}
-function initTinyMCEeditor(obj) {
-	let {id, containerId} = obj;
-	if (containerId) {
-		initTinyMCEcontainer(containerId);
-		return;
-	}
-	var useDarkMode = false; //window.matchMedia('(prefers-color-scheme: dark)').matches;
-	
-	console.log("initing textarea#" + id);
-	let tinymce = window.tinymce;
-	tinymce.remove('textarea#' + id);
-	tinymce.init({
-		selector: 'textarea#' + id,
-		entity_encoding : 'named',
-		plugins: 'print preview paste importcss searchreplace autolink autosave save directionality code visualblocks visualchars fullscreen image link media template codesample table charmap hr pagebreak nonbreaking anchor toc insertdatetime advlist lists wordcount imagetools textpattern noneditable help charmap quickbars emoticons',
-		menubar: 'edit view insert format table help', // 'file edit view insert format tools table help',
-		toolbar: 'undo redo | bold italic underline strikethrough | fontselect fontsizeselect formatselect | alignleft aligncenter alignright alignjustify | outdent indent |  numlist bullist | forecolor backcolor removeformat | pagebreak | charmap emoticons | fullscreen  preview print | insertfile image media template link anchor codesample | ltr rtl',
-		toolbar_sticky: true,
-		image_advtab: true,
-		importcss_append: true,
-		image_caption: true,
-		//images_upload_url: 'upload',
-		document_base_url: ('/'),
-		relative_urls: true,
-		convert_urls: false,
-		images_upload_handler: (file, progressHandler, failureHandler, successHandler) => {
-			return new Promise((resolve, reject) => {
-				const formData = new FormData();
-				let tokens = document.getElementsByName("_csrf-token");
-				formData.append("_csrf-token", tokens[tokens.length - 1].value);
-				formData.append("image", file.blob());
-
-				fetch("/Tricosa/Image/upload", {
-					method: "POST",
-					body: formData
-				})
-				.then(response => response.json())
-				.then(result => {
-					if (result.data.error)
-						throw new Error(result.data.error);
-					if (successHandler) {
-						if (progressHandler)
-							progressHandler(100);
-						successHandler(result.data.url);
-					}
-					else
-						resolve(result.data.url);
-				})
-				.catch(error => {
-					reject("Upload failed");
-					if (failureHandler)
-						failureHandler(error);
-					else
-						Roth.getDialog('error').error(error);
-				});
+let Avatar = {
+	fileList: [],
+	pageCount: 0,
+	processList: (json, callback) => {
+		Avatar.fileList = json;
+		Avatar.pageCount = Math.ceil(json.length / 24);
+		let grid = document.getElementById("avatars");
+		_$v('avatar-page', parseInt(grid.dataset["page"]) + 1);
+		_$('avatar-page-count').innerText = `${Avatar.pageCount}`;
+		if (callback) callback();
+	},
+	load: (callback) => {
+		Roth.ajax.jsonAction({action: `${portalRoot}/Profile/getAvatarList`, callback: json => { 
+			setTimeout(Avatar.processList(json, callback), 100);
+		}});
+	},
+	shift: (direction) => {
+		let grid = document.getElementById("avatars");
+		let page = parseInt(grid.dataset["page"]);
+		
+		if (direction === -1 && page > 0)
+			page--;
+		else if (direction === 1 && page < Avatar.pageCount - 1)
+			page++;
+		
+		Avatar.setPage(page);
+	},
+	setPage: (page) => {
+		let grid = document.getElementById("avatars");
+		
+		if (page < 0)
+			page = 0;
+		else if (page >= Avatar.pageCount)
+			page = Avatar.pageCount - 1;
+		
+		for (let i = 0; i < 24; i++) {
+			let img = grid.children[i].children[0];
+			let x = page * 24 + i;
+			if (x < Avatar.fileList.length) {
+				img.src = `${portalRoot}${Avatar.fileList[x]}`;
+				img.parentNode.title = Avatar.fileList[x];
+				img.style.display = 'block';
+				
+			}
+			else
+				img.style.display = 'none';
+		}
+		
+		grid.dataset["page"] = page;
+		_$v('avatar-page', page + 1);
+	},
+	select: (filename) => {
+		_$v('userImage', filename);
+		_$('avatarImg').src = `/Roth${filename}`;
+		Roth.getDialog('avatar').hide();
+	},
+	change: () => {
+		Roth.execDialog({ id: 'avatar', url: `${portalRoot}/Profile/changeAvatar`, caption: 'Change Avatar', img: 'r.circle-user', execonshow: () => {
+			Avatar.load();
+		}});
+	},
+	delete: (uuid) => {
+		var dlg = Roth.getDialog('confirmlogout');
+		dlg.callback = function() {
+			Roth.ajax.jsonAction({
+				action: `${portalRoot}/Profile/deleteUploadedAvatar`,
+				params: `uuid=${uuid}`,
+				callback: json => {
+					setTimeout(Avatar.processList(json, () => {
+						Avatar.setPage(0);
+						Roth.getDialog('alert').flash('Avatar deleted successfully.');
+					}), 100);
+				}
 			});
-		},
-		quickbars_selection_toolbar: 'bold italic | quicklink h2 h3 blockquote quickimage quicktable',
-		noneditable_noneditable_class: 'mceNonEditable',
-		height: '100%',
-		width: '100%',
-		resize: false,
-		toolbar_mode: 'sliding',
-		contextmenu: 'link image imagetools table',
-		skin: useDarkMode ? 'oxide-dark' : 'tinymce-5',
-		content_css: useDarkMode ? 'dark' : 'default',
-		content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }',
-		codesample_global_prismjs: true,
-		codesample_languages: [
-			{ text: 'CSS', value: 'css' },
-			{ text: "XML", value: "xml" },
-        	{ text: "HTML", value: "html" },
-			{ text: 'Java', value: 'java' },
-			{ text: 'JavaScript', value: 'javascript' },
-			{ text: 'JSON', value: 'json' },
-			{ text: 'React', value: 'jsx' },
-			{ text: 'SQL', value: 'sql' }
-		],
-	});
-}
-/*
-
-
-
-var useDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-tinymce.init({
-  selector: 'textarea#open-source-plugins',
-  plugins: 'print preview paste importcss searchreplace autolink autosave save directionality code visualblocks visualchars fullscreen image link media template codesample table charmap hr pagebreak nonbreaking anchor toc insertdatetime advlist lists wordcount imagetools textpattern noneditable help charmap quickbars emoticons',
-  imagetools_cors_hosts: ['picsum.photos'],
-  menubar: 'file edit view insert format tools table help',
-  toolbar: 'undo redo | bold italic underline strikethrough | fontselect fontsizeselect formatselect | alignleft aligncenter alignright alignjustify | outdent indent |  numlist bullist | forecolor backcolor removeformat | pagebreak | charmap emoticons | fullscreen  preview save print | insertfile image media template link anchor codesample | ltr rtl',
-  toolbar_sticky: true,
-  autosave_ask_before_unload: true,
-  autosave_interval: '30s',
-  autosave_prefix: '{path}{query}-{id}-',
-  autosave_restore_when_empty: false,
-  autosave_retention: '2m',
-  image_advtab: true,
-  link_list: [
-    { title: 'My page 1', value: 'https://www.tiny.cloud' },
-    { title: 'My page 2', value: 'http://www.moxiecode.com' }
-  ],
-  image_list: [
-    { title: 'My page 1', value: 'https://www.tiny.cloud' },
-    { title: 'My page 2', value: 'http://www.moxiecode.com' }
-  ],
-  image_class_list: [
-    { title: 'None', value: '' },
-    { title: 'Some class', value: 'class-name' }
-  ],
-  importcss_append: true,
-  file_picker_callback: function (callback, value, meta) {
-    // Provide file and text for the link dialog 
-    if (meta.filetype === 'file') {
-      callback('https://www.google.com/logos/google.jpg', { text: 'My text' });
-    }
-
-    // Provide image and alt text for the image dialog 
-    if (meta.filetype === 'image') {
-      callback('https://www.google.com/logos/google.jpg', { alt: 'My alt text' });
-    }
-
-    // Provide alternative source and posted for the media dialog 
-    if (meta.filetype === 'media') {
-      callback('movie.mp4', { source2: 'alt.ogg', poster: 'https://www.google.com/logos/google.jpg' });
-    }
-  },
-  templates: [
-        { title: 'New Table', description: 'creates a new table', content: '<div class="mceTmpl"><table width="98%%"  border="0" cellspacing="0" cellpadding="0"><tr><th scope="col"> </th><th scope="col"> </th></tr><tr><td> </td><td> </td></tr></table></div>' },
-    { title: 'Starting my story', description: 'A cure for writers block', content: 'Once upon a time...' },
-    { title: 'New list with dates', description: 'New List with dates', content: '<div class="mceTmpl"><span class="cdate">cdate</span><br /><span class="mdate">mdate</span><h2>My List</h2><ul><li></li><li></li></ul></div>' }
-  ],
-  template_cdate_format: '[Date Created (CDATE): %m/%d/%Y : %H:%M:%S]',
-  template_mdate_format: '[Date Modified (MDATE): %m/%d/%Y : %H:%M:%S]',
-  height: 600,
-  image_caption: true,
-  quickbars_selection_toolbar: 'bold italic | quicklink h2 h3 blockquote quickimage quicktable',
-  noneditable_noneditable_class: 'mceNonEditable',
-  toolbar_mode: 'sliding',
-  contextmenu: 'link image imagetools table',
-  skin: useDarkMode ? 'oxide-dark' : 'oxide',
-  content_css: useDarkMode ? 'dark' : 'default',
-  content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }'
- });
-
-*/
+		};
+		dlg.confirm("Do you wish to permantently delete this avatar?");
+	},
+	closeDialog: () => { Roth.getDialog('upload').hide(); }
+};

@@ -15,13 +15,11 @@ limitations under the License.
  */
 package com.roth.tags.el;
 
-import java.sql.SQLException;
+import com.roth.base.log.Log;
+import com.roth.realm.RothPrincipal;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.jsp.PageContext;
-
-import com.roth.base.log.Log;
-import com.roth.portal.util.Portal;
 
 /**
  * 
@@ -36,41 +34,84 @@ public class User {
 	 */
 	public static String getDomainName(PageContext pageContext) {
 		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
-		if (request.getUserPrincipal() == null) return null;
-		String userid = request.getUserPrincipal().getName();
-		int dPos = userid.indexOf("@");
-        String _domainName = dPos < 0 ? "default" : userid.substring(dPos + 1);
-		return _domainName;
+		if (request.getUserPrincipal() == null) 
+			return null;
+		if (request.getUserPrincipal() instanceof RothPrincipal principal)
+			return principal.getDomainName();
+		return null;
 	}
+	
 	/**
 	 * Gets the user id from the user principal.
 	 * @param pageContext the JSTL <i>'pageContext'</i> implicit object
 	 * @return the user id if logged in, null otherwise
 	 */
-	public static String getUserId(PageContext pageContext) {
+	public static Long getUserId(PageContext pageContext) {
 		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
-		if (request.getUserPrincipal() == null) return null;
-		String userid = request.getUserPrincipal().getName();
-		int dPos = userid.indexOf("@");
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
-        return _userid;
+		if (request.getUserPrincipal() == null) 
+			return null;
+		if (request.getUserPrincipal() instanceof RothPrincipal principal)
+			return principal.getUserId();
+		return null;
 	}
+	
 	/**
-	 * Gets the user name from the user principal.
+	 * Gets the username from the user principal.
 	 * @param pageContext the JSTL <i>'pageContext'</i> implicit object
 	 * @return the user name if logged in, null otherwise
 	 */
-	public static String getUserName(PageContext pageContext) {
+	public static String getUsername(PageContext pageContext) {
 		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
-		return (request.getUserPrincipal() == null) ? null : request.getUserPrincipal().getName();
+		if (request.getUserPrincipal() == null) 
+			return null;
+		if (request.getUserPrincipal() instanceof RothPrincipal principal)
+			return principal.getUsername();
+		return request.getUserPrincipal().getName();
 	}
+	
+	/**
+	 * Gets the domain username from the user principal.
+	 * @param pageContext the JSTL <i>'pageContext'</i> implicit object
+	 * @return the user name if logged in, null otherwise
+	 */
+	public static String getDomainUsername(PageContext pageContext) {
+		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
+		if (request.getUserPrincipal() == null) 
+			return null;
+		if (request.getUserPrincipal() instanceof RothPrincipal principal)
+			return principal.getDomainUsername();
+		return request.getUserPrincipal().getName();
+	}
+	
+	/**
+	 * Gets the user's full name, if authenticated using RothRealm.
+	 * @param pageContext
+	 * @return
+	 */
 	public static String getUserFullName(PageContext pageContext) {
-		try { return new Portal().getUserFullName(getUserName(pageContext)); }
-		catch (SQLException e) {
-			Log.logException(e, getUserName(pageContext));
-			return "";
-		}
+		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
+		if (request.getUserPrincipal() == null) 
+			return null;
+		if (request.getUserPrincipal() instanceof RothPrincipal principal)
+			return principal.getFullName();
+		return null;
 	}
+	
+	/**
+	 * Gets the user's full name, if authenticated using RothRealm.
+	 * @param pageContext
+	 * @return
+	 */
+	public static String getUserFirstName(PageContext pageContext) {
+		HttpServletRequest request = (HttpServletRequest)pageContext.getRequest();
+		if (request.getUserPrincipal() == null) 
+			return null;
+		if (request.getUserPrincipal() instanceof RothPrincipal principal) {
+			return principal.getFirstName();
+		}
+		return null;
+	}
+	
 	/**
 	 * Checks to see if the currently logged in user has the specified role.
 	 * @param pageContext the JSTL <i>'pageContext'</i> implicit object 

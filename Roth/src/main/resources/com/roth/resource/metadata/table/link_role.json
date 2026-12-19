@@ -1,0 +1,61 @@
+{
+  "name": "link_role",
+  "schema": "roth",
+  "template": "subaudit",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "link_role_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "link_role_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+	{
+      "name": "link_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "role_id",
+      "dataType": "BIGINT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+  	{
+	  "name": "link_role_link_fk",
+	  "columnNames": [
+	  	"link_id"
+	  ],
+	  "refTableName": "link",
+	  "refColumnNames": [
+	  	"link_id"
+	  ]
+	},
+	{
+	  "name": "link_role_role_fk",
+	  "columnNames": [
+	  	"role_id"
+	  ],
+	  "refTableName": "role",
+	  "refColumnNames": [
+	  	"role_id"
+	  ]
+	}
+  ],
+  "indexes": [
+  	{
+      "name": "link_role_udx",
+      "columnNames": [
+        "link_id",
+        "role_id"
+      ],
+	  "unique": true
+    }
+  ]
+}

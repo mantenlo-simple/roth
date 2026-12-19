@@ -1,7 +1,21 @@
 package servlets;
 
+import java.io.ByteArrayInputStream;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
+
 import com.roth.base.util.Data;
 import com.roth.base.util.Data.Pad;
+import com.roth.comm.util.Email;
+import com.roth.export.util.JsonUtil;
+import com.roth.jdbc.meta.model.Table;
+import com.roth.jdbc.meta.model.TableInfoBean;
+import com.roth.jdbc.meta.util.MetaProcessor;
+import com.roth.jdbc.meta.util.MetaUtil;
+import com.roth.jdbc.meta.util.MySqlProcessor;
 import com.roth.servlet.ActionServlet;
 
 import jakarta.servlet.Servlet;
@@ -14,6 +28,59 @@ import jakarta.servlet.annotation.WebServlet;
 public class Test extends ActionServlet implements Servlet {
 	private static final long serialVersionUID = 1L;
 
+	private static final String CODEX = "ORBC9MA6qwdy5KIFfevcGmaLxJtUTjNhkX34SguiQb7z28Z1noWHDEr0slPV";
+	
+	private String encodeId(Long id) {
+		if (id == null)
+			return null;
+		long i = id;
+		StringBuilder result = new StringBuilder("");
+		while (i > 0) {
+			Long x = i % 62;
+			result.append(CODEX.charAt(x.intValue()));
+			i = i / 62;
+		}
+		return result.reverse().toString();
+	}
+	
+	private Long decodeId(String id) {
+		if (id == null)
+			return null;
+		long result = 0;
+		for (char c : id.toCharArray()) {
+			result = result * 62 + CODEX.indexOf(c);
+		}
+		return result;
+	}
+	
+	@Action(responses = { @Response(name = SUCCESS) })
+	public String testCodex(ActionConnection conn) throws Exception {
+		Long x = 35L;
+		for (int i = 0; i < 10; i++) {
+			String ex = encodeId(x);
+			conn.println("Original: %d".formatted(x));
+			conn.println("Encoded: %s".formatted(ex));
+			conn.println("Decoded: %d".formatted(decodeId(ex)));
+			x = ThreadLocalRandom.current().nextLong(1, 501);
+		}
+		
+		return SUCCESS;
+	}
+	
+	@Action(responses = { @Response(name = SUCCESS) })
+	public String testEmail(ActionConnection conn) throws Exception {
+		Email email = new Email();
+		String from = "sys.test@ice-brook.com";
+		String to = "james.payne@ice-brook.com";
+		String subject = "Test Email";
+		String body = "This is a test email to make sure it works.";
+		
+		// baof chcp yrvo dyqv
+		
+		email.sendEmail(from, to, subject, body);
+		return SUCCESS;
+	}
+	
 	@Action(responses = { @Response(name = SUCCESS) })
 	public String begin(ActionConnection conn) throws Exception {
 		/*
@@ -40,6 +107,13 @@ public class Test extends ActionServlet implements Servlet {
 		conn.println("c2: " + c3);
 		conn.println("Decode of c3:\n   " + Data.decrypt(c3, x.hashCode()));
 		conn.println("x: " + x);
+		return SUCCESS;
+	}
+	
+	
+	@Action(forwards = { @Forward(name = SUCCESS, path = "prototype.jsp") })
+	public String prototype(ActionConnection conn) throws Exception {
+		
 		return SUCCESS;
 	}
 
@@ -229,6 +303,72 @@ public class Test extends ActionServlet implements Servlet {
 		conn.println("String(0): " + conn.getSubPath().getString(0));
 		conn.println("Long(1): " + conn.getSubPath().getLong(1));
 		conn.println("LocalDateTime(2): " + conn.getSubPath().getLocalDateTime(1));
+		return SUCCESS;
+	}
+
+	interface LabeledEnum {
+		String getLabel();		
+	}
+	
+	enum TryMe implements LabeledEnum {
+		ONE ("text.one"), 
+		TWO ("text.two"), 
+		THREE ("text.three");
+		
+		private String label;
+		
+		private TryMe(String label) {
+			this.label = label;
+		}
+		
+		@Override
+		public String getLabel() { return label; }
+	}
+	
+	@Action(responses = @Response(name = SUCCESS))
+	public String testEnum(ActionConnection conn) throws Exception {
+		conn.printJson(getEnumMap(TryMe.class));		
+		return SUCCESS;
+	}
+	
+	private static <E extends Enum<?>> Map<String,String> getEnumMap(Class<E> c) {
+		Map<String,String> result = new LinkedHashMap<>();
+		for (E e : c.getEnumConstants()) {
+			String label = "<not found>";
+			if (e instanceof LabeledEnum) {
+				label = ((LabeledEnum)e).getLabel();				
+			}
+			result.put(e.name(), label);
+		}
+		return result;
+	}
+	
+	@Action(responses = @Response(name = SUCCESS))
+	public String exportMeta(ActionConnection conn) throws Exception {
+		String schema = conn.getString("schema");
+		String path = "/development/roth-schema";
+		MetaUtil util = new MetaUtil("roth");
+		MetaProcessor proc = new MySqlProcessor();
+		for (TableInfoBean tableInfo : util.getTables(schema)) {
+			Table table = proc.toTable(tableInfo, "roth");
+			String filepath = "%s/%s.json".formatted(path, table.getName());
+			String json = JsonUtil.objToJson(table, true);
+			try (ByteArrayInputStream stream = new ByteArrayInputStream(json.getBytes())) {
+				Data.writeFile(filepath, stream);
+			}
+		}
+		return SUCCESS;
+	}
+	
+	@Action(responses = @Response(name = SUCCESS))
+	public String testEdit(ActionConnection conn) throws Exception {
+		String sun = conn.getString("sun");
+		String sun2 = conn.getString("sun2");
+		String code = conn.getString("code");
+		
+		conn.println(sun);
+		conn.println(sun2);
+		conn.println(code);
 		return SUCCESS;
 	}
 }

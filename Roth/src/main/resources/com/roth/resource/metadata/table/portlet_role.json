@@ -1,0 +1,61 @@
+{
+  "name": "portlet_role",
+  "schema": "roth",
+  "template": "subaudit",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "portlet_role_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "portlet_role_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "portlet_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "role_id",
+      "dataType": "BIGINT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "portlet_role_portlet_fk",
+	  "columnNames": [
+	  	"portlet_id"
+	  ],
+	  "refTableName": "portlet",
+	  "refColumnNames": [
+	  	"portlet_id"
+	  ]
+	},
+	{
+	  "name": "portlet_role_role_fk",
+	  "columnNames": [
+	  	"role_id"
+	  ],
+	  "refTableName": "role",
+	  "refColumnNames": [
+	  	"role_id"
+	  ]
+	}
+  ],
+  "indexes": [
+	{
+	  "name": "portlet_role_udx",
+	  "columnNames": [
+	  	"portlet_id",
+     	"role_id"
+	  ],
+	  "unique": true
+	}
+  ]
+}

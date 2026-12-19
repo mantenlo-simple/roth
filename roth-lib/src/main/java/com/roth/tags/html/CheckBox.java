@@ -43,6 +43,8 @@ public class CheckBox extends InputTag {
 		setValue("value", value);
 		if (value.equals(bool[1])) setValue("checked", "checked");
 		//println(getInput("checkbox"));
+		if (getBooleanValue("_readonly", false))
+			setValue("readonly", "readonly");
 		println(getCheckBox(id, getName(), getEscapedValue(), (String)getValue("_label"), (String)getValue("title"), 
 				bool[0], bool[1], (String)getRemoveValue("onclick"), getHTMLAttributes()));
 		release();

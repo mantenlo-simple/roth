@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.base.util.ResourceUtil;
+import com.roth.realm.RothPrincipal;
 import com.roth.servlet.util.Browser;
 
 import jakarta.servlet.ServletException;
@@ -52,7 +53,8 @@ public class JsServlet extends HttpServlet {
 		                                     .replace("JS", "js");
 		URL myURL = request.getSession().getServletContext().getResource(path);
 		if (myURL == null) {
-			String userid = request.getUserPrincipal() == null ? "<unavailable>" : request.getUserPrincipal().getName();
+			RothPrincipal principal = (RothPrincipal)request.getUserPrincipal();
+			String userid = principal == null ? null : principal.getDomainUsername();
 			Log.logWarning("[JsServlet.doPost] ERROR: Invalid path: '" + path + "'.", userid);
 			response.sendError(404);
 			return;

@@ -1,0 +1,85 @@
+{
+  "name": "news",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "news_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "news_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "domain_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "group_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "language_code",
+      "size": 5,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "headline",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "content",
+      "size": 4096,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "sticky",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "post_dts",
+      "dataType": "DATETIME",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+  	{
+	  "name": "news_domain_fk",
+	  "columnNames": [
+	  	"domain_id"
+	  ],
+	  "refTableName": "domain",
+	  "refColumnNames": [
+	  	"domain_id"
+	  ]
+	},
+	{
+	  "name": "news_group_fk",
+	  "columnNames": [
+	  	"group_id"
+	  ],
+	  "refTableName": "group",
+	  "refColumnNames": [
+	  	"group_id"
+	  ]
+	}
+  ],
+  "indexes": [
+  	{
+      "name": "news_domain_group_idx",
+      "columnNames": [
+        "domain_id",
+		"group_id",
+		"language_code"
+      ]
+    }
+  ]
+}

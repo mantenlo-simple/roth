@@ -16,7 +16,6 @@ limitations under the License.
 package com.roth.portal.util;
 
 import java.io.Serializable;
-import java.sql.SQLException;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
@@ -28,7 +27,7 @@ import com.roth.realm.RothRealm;
 public class AuthenticationUtil implements Serializable {
 	private static final long serialVersionUID = -1741027321955112217L;
 
-	public static String getUserid(String userid) {
+	public static String getUsername(String userid) {
 		if (userid == null) 
 			return null;
 		int dPos = userid.indexOf("@");
@@ -41,25 +40,15 @@ public class AuthenticationUtil implements Serializable {
 		int dPos = userid.indexOf("@");
 	    return dPos < 0 ? "default" : userid.substring(dPos + 1);
 	}
-	
-	public static Long getDomainId(String userid) {
-		try { 
-			return new Portal().getDomainId(getDomainName(userid)); 
-		}
-		catch (SQLException e) {
-			Log.logException(e, null);
-			return null;
-		}
-	}
-	
+
 	public static final int PIN_VALID = 0;
 	public static final int PIN_INVALID = 1;
 	public static final int PIN_NOT_MATCHED = 2;
 	
-	public static int validatePin(String userid, String pin) {
+	public static int validatePin(Long userId, String pin) {
 		UserProperty p = null;
 		try {
-			p = UserProperty.getUserProperty(userid, "_reset_pin");
+			p = UserProperty.getUserProperty(userId, "_reset_pin");
 			if (p.getPropertyValue() == null)
 				return PIN_INVALID;
 		}
@@ -75,12 +64,12 @@ public class AuthenticationUtil implements Serializable {
 		}
 	}
 	
-	public static void sendValidationCode(String userid, String pin) {
+	public static void sendValidationCode(Long userId, String pin) {
 		try {
-			UserProperty e = UserProperty.getUserProperty(userid, "_reset_email");
+			UserProperty e = UserProperty.getUserProperty(userId, "_reset_email");
 			String email = Data.decrypt(e.getPropertyValue(), Long.valueOf(pin));
 			String validationCode = Data.encrypt(pin, Long.valueOf(pin)).substring(3, 11);
-			new PortalUtil().updateValidationCode(userid,  RothRealm.digest(validationCode, "SHA3-512"));
+			new PortalUtil().updateValidationCode(userId,  RothRealm.digest(validationCode, "SHA3-512"));
 			// Send email
 			Email smtp = new Email();
 			smtp.sendText(null, email, "Forgotten Password", "Validation Code: " + validationCode);

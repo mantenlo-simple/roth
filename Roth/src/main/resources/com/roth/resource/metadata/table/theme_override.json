@@ -1,0 +1,59 @@
+{
+  "name": "theme_override",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "theme_override_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "theme_override_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "theme_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "host_name",
+      "size": 50,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "alt_theme_id",
+      "dataType": "BIGINT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "theme_override_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"theme_id"
+	  ],
+	  "refTableName": "theme",
+	  "refColumnNames": [
+	  	"theme_id"
+	  ]
+	}
+  ],
+  "indexes": [
+  	{
+      "name": "theme_override_udx",
+      "columnNames": [
+        "theme_id",
+        "host_name"
+      ],
+	  "unique": true
+    }
+  ]
+}

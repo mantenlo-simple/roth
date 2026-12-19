@@ -11,6 +11,7 @@ import java.util.HashMap;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
+import com.roth.jdbc.annotation.JdbcEnum;
 import com.roth.jdbc.annotation.PermissiveBinding;
 import com.roth.jdbc.model.LoggerBean;
 
@@ -139,6 +140,8 @@ public class ReflectionBinder implements Binder{
 	}
 	
 	private static Object getDataSourceColumn(Class<?> clazz, ResultSet rs, int columnIndex, boolean suppressBinary) throws SQLException {
+		JdbcEnum anno = Data.findAnnotation(clazz, JdbcEnum.class);
+		String valueOfMethodName = anno == null ? "valueOf" : anno.valueOfMethodName();
 		String cName = clazz.getCanonicalName().replaceAll("\\[\\]", "");
 		try {
 			return (cName.equals("boolean")) ? rs.getBoolean(columnIndex)
@@ -163,7 +166,7 @@ public class ReflectionBinder implements Binder{
 			     : (cName.equals("java.sql.Timestamp")) ? rs.getTimestamp(columnIndex)
 			     : (cName.equals("java.util.Date")) ? new java.util.Date(rs.getTimestamp(columnIndex).getTime())
 			     : (clazz.isArray() && cName.equals("byte")) ? (suppressBinary ? null : rs.getBytes(columnIndex))
-			     : (clazz.isEnum()) ? clazz.getMethod("valueOf", String.class).invoke(null, rs.getString(columnIndex))
+			     : (clazz.isEnum()) ? clazz.getMethod(valueOfMethodName, String.class).invoke(null, rs.getString(columnIndex))
 			     : rs.getObject(columnIndex, clazz);
 		}
 		catch (SQLException e) {

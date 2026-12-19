@@ -8,7 +8,8 @@ public enum LogLevel {
 	ERROR (1),
 	WARNING (2), 
 	INFO (3),
-	DEBUG (4);
+	DEBUG (4),
+	TRACE (5);
 	
 	private int level;
 	

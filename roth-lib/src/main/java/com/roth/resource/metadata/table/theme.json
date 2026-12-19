@@ -1,0 +1,84 @@
+{
+  "name": "theme",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "theme_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "theme_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "theme_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "custom_css_uri",
+      "size": 1024,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "custom_js_uri",
+      "size": 1024,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "custom_header_html",
+      "size": 3000,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "custom_footer_html",
+      "size": 3000,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "copyright_name",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "password_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "home_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "home_uri_view_type",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "mobile_theme_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "logout_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": [
+	{
+	  "name": "theme_udx",
+	  "columnNames": [
+	  	"theme_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

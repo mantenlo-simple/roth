@@ -1,0 +1,71 @@
+{
+  "name": "book",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "book_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "book_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "parent_book_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "book_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "book_title",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "description",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "lineage",
+      "size": 1024,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "sequence",
+      "dataType": "BIGINT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "book_book_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"parent_book_id"
+	  ],
+	  "refTableName": "book",
+	  "refColumnNames": [
+	  	"book_id"
+	  ]
+	}
+  ],
+  "indexes": [
+	{
+	  "name": "book_udx",
+	  "columnNames": [
+	  	"book_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

@@ -20,39 +20,30 @@ import java.sql.SQLException;
 import com.roth.jdbc.annotation.JdbcTable;
 import com.roth.jdbc.annotation.PermissiveBinding;
 import com.roth.jdbc.util.TableUtil;
-import com.roth.portal.util.Portal;
 
 @JdbcTable(name = "user_property",
-           primaryKeyColumns = {"userid", "domain_id", "property_name"})
+           primaryKeyColumns = {"user_property_id"})
 @PermissiveBinding
 public class UserProperty extends AbstractProperty {
     private static final long serialVersionUID = 1L;
 
-    private String userid;
-    private Long domainId;
+    private Long userPropertyId;
+    private Long userId;
     
-    public String getUserid() { return userid; }
-    public void setUserid(String userid) { this.userid = userid; }
+    public Long getUserPropertyId() { return userPropertyId; }
+	public void setUserPropertyId(Long userPropertyId) { this.userPropertyId = userPropertyId; }
 
-    public Long getDomainId() { return domainId; }
-    public void setDomainId(Long domainId) { this.domainId = domainId; }
-    
-    public static UserProperty getUserProperty(String userid, String propertyName) throws SQLException {
-    	String _userid = userid.split("@")[0];
-    	String domainName = (_userid.equals(userid)) ? "default" : userid.split("@")[1];
-    	return getUserProperty(_userid, new Portal().getDomainId(domainName), propertyName);
-    }
-    
-    public static UserProperty getUserProperty(String userid, Long domainId, String propertyName) throws SQLException {
+	public Long getUserId() { return userId; }
+	public void setUserId(Long userId) { this.userId = userId; }
+
+    public static UserProperty getUserProperty(Long userId, String propertyName) throws SQLException {
     	TableUtil t = new TableUtil("roth");
-    	String filter = t.applyParameters("userid = {1} AND domain_id = {2} AND property_name = {3}", userid, domainId, propertyName);
+    	String filter = t.applyParameters("user_id = {1} AND property_name = {2}", userId, propertyName);
     	UserProperty p = t.get(UserProperty.class, filter);
     	if (p == null) {
     		p = new UserProperty();
-    		p.setUserid(userid);
-    		p.setDomainId(domainId);
+    		p.setUserId(userId);
     		p.setPropertyName(propertyName);
-    		p.setUpdatedBy(userid);
     	}
     	return p;
     }

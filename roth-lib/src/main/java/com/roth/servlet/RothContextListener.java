@@ -34,6 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.base.util.Data.Pad;
+import com.roth.base.util.FileHandler;
+import com.roth.base.util.RothLifecycleListener;
 import com.roth.export.util.JsonUtil;
 import com.roth.jdbc.meta.model.Manifest;
 import com.roth.jdbc.meta.model.Table;
@@ -145,16 +147,11 @@ public class RothContextListener implements ServletContextListener {
 		Log.log(MESSAGE, "Resource paths registered.", origin, SYSTEM, false, null);
 		
 		// Register configuration, if definition file is present.
-		PortalConfig config = registerConfiguration(servletContext);
+		/*PortalConfig config =*/ registerConfiguration(servletContext);
 		Log.log(MESSAGE, "Portal configuration registered.", origin, SYSTEM, false, null);
 		
 		boolean stackTraceCurrent = Log.getHub().getLogStackTrace();
 		Log.getHub().setLogStackTrace(true);
-		
-		if (config != null) {
-			processTemplates(config.getMetaTemplatePath(), servletContext);
-			processTables(config.getMetaTablePath(), config.getMetaInitPath(), servletContext);
-		}
 		
 	//	servletContext.setAttribute(contextPath, arg0);
 		
@@ -244,8 +241,17 @@ public class RothContextListener implements ServletContextListener {
 			try {
 				RothContextUtil util = new RothContextUtil();
 				PortalConfig config = JsonUtil.jsonToObj(configFile, PortalConfig.class);
-				if (config != null)
+				if (config != null) {
+					// 1 - Process any data model objects(i.e., templates, tables, etc.) that are defined in the configuration file.
+					if (config.getResourceMetadataPath() != null) {
+						FileHandler handler = new FileHandler(servletContext);
+						RothLifecycleListener.checkMetadata(handler, "/WEB-INF/classes" + config.getResourceMetadataPath());
+					}
+					//processTemplates(config.getMetaTemplatePath(), servletContext);
+					//processTables(config.getMetaTablePath(), config.getMetaInitPath(), servletContext);
+					// 2 - Process any portal objects(i.e., roles, portlets, books, pages, themes, desktops, etc.) that are defined in the configuration file.
 					processConfig(config, util, servletContext);
+				}
 				return config;
 			} catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException | SQLException e) {
 				Log.logException(e, null);
@@ -270,7 +276,7 @@ public class RothContextListener implements ServletContextListener {
 			for (String theme : config.getThemes())
 				util.processTheme(theme, servletContext);
 		if (config.getDesktops() != null)
-		for (DesktopBean desktop : config.getDesktops())
+			for (DesktopBean desktop : config.getDesktops())
 				util.processBean(desktop);
 	}
 	
@@ -281,6 +287,7 @@ public class RothContextListener implements ServletContextListener {
 		String contextPath = servletContext.getContextPath();
 		// process all files in path (no specific order?)
 		try {
+			Log.log(MESSAGE, "Processing metadata templates.", origin, SYSTEM, false, null);
 			Set<String> files = Data.getFileList(servletContext, "\\WEB-INF\\classes" + templatePath);
 			if (files != null)
 				for (String filename : files) {
@@ -288,12 +295,39 @@ public class RothContextListener implements ServletContextListener {
 					try {
 						Template template = JsonUtil.jsonToObj(tableJson, Template.class);
 						templates.get(contextPath).put(template.getName(), template);
+						Log.log(MESSAGE, "    Processing template ( %s )".formatted(Data.pad(template.getName(), ' ', 26, Pad.RIGHT)), origin, SYSTEM, false, null);
 					} catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
 						Log.logException(e, null);
 					}
 				}
 			Log.log(MESSAGE, "Metadata templates processed.", origin, SYSTEM, false, null);
 		} catch (IOException e) {
+			Log.logException(e, null);
+		}
+	}
+	
+	protected static void processTemplates(String templatePath, Class<?> contextClass) {
+		if (templatePath == null)
+			return;  
+		String origin = "com.roth.servlet.RothContextListener.processTemplates";
+		//String contextPath = servletContext.getContextPath();
+		// process all files in path (no specific order?)
+		try {
+			Log.log(MESSAGE, "Processing metadata templates.", origin, SYSTEM, false, null);
+			Set<String> files = Data.getFileList(templatePath, contextClass);
+			if (files != null)
+				for (String filename : files) {
+					String tableJson = Data.readTextFile(contextClass, templatePath + "\\" + filename);
+					try {
+						Template template = JsonUtil.jsonToObj(tableJson, Template.class);
+						templates.get(contextClass.getCanonicalName()).put(template.getName(), template);
+						Log.log(MESSAGE, "    Processing template ( %s )".formatted(Data.pad(template.getName(), ' ', 26, Pad.RIGHT)), origin, SYSTEM, false, null);
+					} catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
+						Log.logException(e, null);
+					}
+				}
+			Log.log(MESSAGE, "Metadata templates processed.", origin, SYSTEM, false, null);
+		} catch (IOException | URISyntaxException e) {
 			Log.logException(e, null);
 		}
 	}
@@ -306,6 +340,7 @@ public class RothContextListener implements ServletContextListener {
 		// Open _manifiest.json and process tables in order found there.
 		String manifestFile = Data.readTextFile(servletContext,  String.format(MANIFEST_FILE, tablePath), StandardCharsets.UTF_8);
 		try {
+			Log.log(MESSAGE, "Processing metadata tables.", origin, SYSTEM, false, null);
 			Manifest manifest = JsonUtil.jsonToObj(manifestFile, Manifest.class);
 			if (manifest == null)
 				return;
@@ -321,27 +356,39 @@ public class RothContextListener implements ServletContextListener {
 				for (String tableName : manifest.getTables()) {
 					// Open JSON file for tableName (if it exists) and...
 					String filename = String.format("%s.json", tableName);
-					String tableJson = Data.readTextFile(servletContext, "\\WEB-INF\\classes" + tablePath + "\\" + filename, StandardCharsets.UTF_8);
-					Table table = JsonUtil.jsonToObj(tableJson, Table.class);
-					//   - Check to see if it references a template
-					if (table.getTemplate() != null)
-						table.getColumns().addAll(templates.get(contextPath).get(table.getTemplate()).getColumns());
-					//   - if not exists, create table (easy)
-					if (tables.get(tableName) == null) {
-						util.createMetaTable(table);
-						String initMsg = "";
-						String init = Data.readTextFileQuiet(servletContext, "\\WEB-INF\\classes" + initPath + "\\" + filename.replace("json", "sql"), StandardCharsets.UTF_8);
-						if (init != null) {
-							util.initTable(init);
-							initMsg = "and initialized ";
+					try {
+						String tableJson = Data.readTextFileQuiet(servletContext, "\\WEB-INF\\classes" + tablePath + "\\" + filename, StandardCharsets.UTF_8);
+						if (tableJson == null)
+							throw new IOException("");
+						Table table = JsonUtil.jsonToObj(tableJson, Table.class);
+						//   - Check to see if it references a template
+						if (table.getTemplate() != null)
+							table.getColumns().addAll(templates.get(contextPath).get(table.getTemplate()).getColumns());
+						//   - if not exists, create table (easy)
+						if (tables.get(tableName) == null) {
+							util.createMetaTable(table);
+							String initMsg = "";
+							String init = Data.readTextFileQuiet(servletContext, "\\WEB-INF\\classes" + initPath + "\\" + filename.replace("json", "sql"), StandardCharsets.UTF_8);
+							if (init != null) {
+								util.initTable(init);
+								initMsg = "and initialized ";
+							}
+							Log.log(MESSAGE, String.format("    Metadata table created %s[%s].", initMsg, tableName), origin, SYSTEM, false, null);
 						}
-						Log.log(MESSAGE, String.format("    Metadata table created %s[%s].", initMsg, tableName), origin, SYSTEM, false, null);
+						//   - if exists, alter table (complicated)
+						else {
+							// Check metadata to see if the table is different
+							//  - if so, then alter the table and log an update
+							// Log.log(MESSAGE, String.format("Meta table updated [%s].", tableName), origin, SYSTEM, false);
+						}
 					}
-					//   - if exists, alter table (complicated)
-					else {
-						// Check metadata to see if the table is different
-						//  - if so, then alter the table and log an update
-						// Log.log(MESSAGE, String.format("Meta table updated [%s].", tableName), origin, SYSTEM, false);
+					catch (Exception e) {
+						if (e instanceof IOException)
+							Log.logError("IOException thrown when locating file: %s".formatted(filename), null, null);
+						else if (e instanceof NullPointerException)
+							Log.logError("NullPointerException thrown when processing table from file: %s".formatted(filename), null, null);
+						else
+							Log.logException(e, null);
 					}
 				}
 			Log.log(MESSAGE, "Metadata tables processed.", origin, SYSTEM, false, null);

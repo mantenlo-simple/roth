@@ -44,12 +44,17 @@ public class JsonUtil {
 	public static final String JSON_DATETIME = "yyyy-MM-dd'T'HH:mm:ss";
 	
 	protected String newline;
-	protected String brackets;
-	protected String brackete;
-	protected String braces;
-	protected String bracee;
+	protected String bracketStart;
+	protected String bracketEnd;
+	protected String bracketEmpty;
+	protected String braceStart;
+	protected String braceEnd;
+	protected String braceEmpty;
 	protected String colon;
 	protected String indent;
+	protected String comma;
+	
+	private int indentLevel = 0;
 	
 	protected static final int JSON_STRING = 0;
 	protected static final int JSON_DATE = 1;
@@ -65,12 +70,26 @@ public class JsonUtil {
 	
 	protected JsonUtil(boolean formatted) {
 		newline = formatted ? "\n" : "";
-		brackets = formatted ? "[ " : "[";
-		brackete = formatted ? " ]" : "]";
-		braces = formatted ? "{ " : "{";
-		bracee = formatted ? " }" : "}";
-		colon = formatted ? " : " : ":";
+		bracketStart = "[";
+		bracketEnd = "]";
+		bracketEmpty = "[]";
+		braceStart = "{";
+		braceEnd = "}";
+		braceEmpty = "{}";
+		colon = formatted ? ": " : ":";
 		indent = formatted ? "  " : "";
+		comma = formatted ? ",\n" : ",";
+	}
+	
+	private String indent() {
+		return indent(0);
+	}
+	
+	private String indent(int offset) {
+		StringBuilder result = new StringBuilder("");
+		for (int i = 0; i < indentLevel + offset; i++)
+			result.append(indent);
+		return result.toString();
 	}
 	
 	/**
@@ -122,11 +141,12 @@ public class JsonUtil {
 	 */
 	protected String objectToJson(Object object) throws InvocationTargetException, IllegalAccessException {
 		if (object == null)
-			return "{}";
+			return braceEmpty;
 		if (object instanceof JsonFormatter jsonFormatter)
 			return jsonFormatter.toJson(newline.equals("\n"));
 		int type = getType(object);
-		return switch(type) { 
+		indentLevel++;
+		String result = switch(type) { 
 			case JSON_POJO -> pojoToJson(object);
 			case JSON_ARRAY -> arrayToJson(object);
 			case JSON_COLLECTION -> collectionToJson(object);
@@ -138,6 +158,8 @@ public class JsonUtil {
 			/* type is one of: JSON_NUMBER, JSON_BOOLEAN, JSON_NOQUOTE */
 			default -> object.toString();
 		};
+		indentLevel--;
+		return result;
 	}
 	
 	/**
@@ -152,9 +174,11 @@ public class JsonUtil {
 		return quote(name) + colon + value;
 	}
 	
+	/* TODO: Delete this
 	public static String tokenize(String name, String value, boolean comma) {
 		return value == null ? "" : quote(name) + ":" + value + (comma ? "," : "");
 	}
+	*/
 	
 	/**
 	 * Convert a pojo to a JSON object.
@@ -177,11 +201,11 @@ public class JsonUtil {
 				Object value = method.invoke(object);
 				if (value != null) {
 					name = ("" + name.charAt(3)).toLowerCase() + name.substring(4);
-					result.append((result.isEmpty() ? "" : "," + newline) + indent + tokenize(name, objectToJson(value)));
+					result.append((result.isEmpty() ? "" : comma) + indent() + tokenize(name, objectToJson(value)));
 				}
 			}
 		}
-		return braces + newline + result.toString() + newline + bracee;
+		return braceStart + newline + result.toString() + newline + indent(-1) + braceEnd;
 	}
 	
 	/**
@@ -193,10 +217,12 @@ public class JsonUtil {
 	 */
 	protected String arrayToJson(Object object) throws InvocationTargetException, IllegalAccessException {
 		StringBuilder result = new StringBuilder("");
+		if (Array.getLength(object) < 1)
+			return bracketEmpty;
 		for (int i = 0; i < Array.getLength(object); i++) {
-			result.append((result.isEmpty() ? "" : "," + newline) + indent + objectToJson(Array.get(object, i)));
+			result.append((result.isEmpty() ? "" : 	comma) + indent() + objectToJson(Array.get(object, i)));
 		}
-		return brackets + result.toString() + brackete;
+		return bracketStart + newline + result.toString() + newline + indent(-1) + bracketEnd;
 	}
 	
 	/**
@@ -209,12 +235,14 @@ public class JsonUtil {
 	@SuppressWarnings("rawtypes")
 	protected String collectionToJson(Object object) throws InvocationTargetException, IllegalAccessException {
 		StringBuilder result = new StringBuilder("");
+		if (((Collection)object).size() < 1)
+			return bracketEmpty;
 		Iterator o = ((Collection)object).iterator();
 		while (o.hasNext()) {
 		    Object obj = o.next();
-			result.append((result.isEmpty() ? "" : "," + newline) + indent + objectToJson(obj));
+			result.append((result.isEmpty() ? "" : comma) + indent() + objectToJson(obj));
 		}
-		return brackets + result.toString() + brackete;
+		return bracketStart + newline + result.toString() + newline + indent(-1) + bracketEnd;
 	}
 	
 	/**
@@ -232,9 +260,9 @@ public class JsonUtil {
 		while (o.hasNext()) {
 			Object key = o.next();
 		    Object obj = map.get(key);
-			result.append((result.isEmpty() ? "" : "," + newline) + indent + tokenize(key.toString(), objectToJson(obj)));
+			result.append((result.isEmpty() ? "" : comma) + indent() + tokenize(key.toString(), objectToJson(obj)));
 		}
-		return braces + result.toString() + bracee;
+		return braceStart + newline + result.toString() + newline + indent(-1) + braceEnd;
 	}
 
 	/**
@@ -453,7 +481,7 @@ public class JsonUtil {
 	
 	private static Object toObject(JsonValue source, Class<?> cls, JsonMap mapAnno, JsonCollection colAnno) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
 		if (cls == String.class)
-			return unquote(source.toString());
+			return unquote(StringEscapeUtils.unescapeJson(source.toString()));
 		if (cls == Boolean.class || cls == boolean.class)
 			return source.getValueType().equals(JsonValue.ValueType.TRUE);
 		if (isNumber(cls))

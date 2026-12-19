@@ -1,0 +1,59 @@
+{
+  "name": "user_property",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+	  "user_property_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "user_property_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+	{
+      "name": "user_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "property_name",
+      "size": 192,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "property_value",
+      "size": 2048,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "user_property_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"user_id"
+	  ],
+	  "refTableName": "user",
+	  "refColumnNames": [
+	  	"user_id"
+	  ]
+	}
+  ],
+  "indexes": [
+    {
+	  "name": "user_property_udx",
+	  "columnNames": [
+	  	"user_id",
+		"property_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

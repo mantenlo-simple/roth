@@ -22,16 +22,19 @@ limitations under the License.
 <r:form action="/Role/saveUsers" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'roleusers')" autoComplete="off" onSubmit="Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
     <r:dataGrid dataSource="requestScope.roleUsers" height="250" containerId="roleusers">
         <r:row onClick="clickGridCheckbox(event, this);"/>
-        <r:column caption="" dataSource="roleName" width="43px">
-            <r:checkBox dataSource="requestScope.roleUsers[${rowIndex}].roleName"
-             			value="${!empty requestScope.roleUsers[rowIndex].roleName ? param['roleName'] : ''}"
-             			boolValues="|${param['roleName']}"/>
-            <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].userid"/>
+        <r:column caption="" dataSource="roleId" width="43px">
+            <r:checkBox dataSource="requestScope.roleUsers[${rowIndex}].roleId"
+             			value="${!empty requestScope.roleUsers[rowIndex].roleId ? param['roleId'] : ''}"
+             			boolValues="|${param['roleId']}"/>
+            <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].userId"/>
+            <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].userRoleId"/>
+            <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].username"/>
             <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].domainId"/>
             <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].createdBy"/>
             <r:hidden dataSource="requestScope.roleUsers[${rowIndex}].createdDts"/>
         </r:column>
-        <r:column caption="User ID" dataSource="userid" width="11em"/>
+        <r:column caption="userId" dataSource="userId" width="4em" visible="false"/>
+        <r:column caption="Username" dataSource="username" width="11em"/>
         <r:column caption="Domain" dataSource="domainId" width="7em">
             <c:set var="domainId">${rowData.domainId}</c:set>
             ${requestScope.domains[domainId]}
@@ -42,6 +45,7 @@ limitations under the License.
         <r:button type="save" formSubmit="true"/>
         <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
     </r:dataGrid>
+    <input type="hidden" name="roleId" id="roleId" value="${param['roleId']}"/>
     <input type="hidden" name="roleName" id="roleName" value="${param['roleName']}"/>
 </r:form>
 <div class="jbreak"></div>

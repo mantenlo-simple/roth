@@ -1,0 +1,48 @@
+{
+  "name": "telemetry",
+  "schema": "roth",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "telemetry_pid"
+    ]
+  },
+  "columns": [
+    {
+      "name": "telemetry_pid",
+      "autoIncrement": true,
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "hit_date",
+      "dataType": "DATE",
+      "required": true
+    },
+    {
+      "name": "hit_count",
+      "dataType": "INT",
+      "required": true
+    },
+    {
+      "name": "username",
+      "size": 50,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "session_id",
+      "size": 50,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "uri",
+      "size": 256,
+      "dataType": "VARCHAR",
+      "required": true
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": []
+}

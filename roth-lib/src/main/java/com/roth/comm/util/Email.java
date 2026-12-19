@@ -12,6 +12,7 @@ import java.security.UnrecoverableEntryException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -49,6 +50,11 @@ import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
 
+import com.google.api.client.auth.oauth2.RefreshTokenRequest;
+import com.google.api.client.auth.oauth2.TokenResponse;
+import com.google.api.client.http.GenericUrl;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.jdbc.setting.model.MailSettings;
@@ -61,8 +67,14 @@ public class Email implements Serializable {
 	private int smtpPort;
 	private String smtpUser;
 	private String smtpPassword;
+	private String smtpClientId;
+	private String smtpSecret;
+	private String smtpTokenServerUrl;
 	private int smtpMode;
 	private String smtpFrom;
+	
+	private String oauth2token;
+	private LocalDateTime oauth2tokenExpireDts;
 
 	private String mailHost;
 	private int mailPort;
@@ -82,6 +94,7 @@ public class Email implements Serializable {
 	public static final int MODE_SIMPLE = 0;
 	public static final int MODE_SSL = 1;
 	public static final int MODE_TLS = 2;
+	public static final int MODE_OAUTH2 = 3;
 	
 	public static final String MAIL_PROTOCOL_POP = "pop3";
 	public static final String MAIL_PROTOCOL_IMAP = "imap";
@@ -151,6 +164,9 @@ public class Email implements Serializable {
 		this.smtpPort = Data.nvl(smtp.getPort(), Data.getWebEnv("smtpPort", 25));
 		this.smtpUser = Data.envl(Data.nvl(smtp.getUser(), Data.getWebEnv("smtpUser", "")));
 		this.smtpPassword = Data.envl(Data.nvl(smtp.getPassword(), Data.getWebEnv("smtpPassword", "")));
+		this.smtpClientId = Data.envl(Data.nvl(smtp.getClientId(), Data.getWebEnv("smtpClientId", "")));
+		this.smtpSecret = Data.envl(Data.nvl(smtp.getSecret(), Data.getWebEnv("smtpSecret", "")));
+		this.smtpTokenServerUrl = Data.envl(Data.nvl(smtp.getTokenServerUrl(), Data.getWebEnv("smtpTokenServerUrl", "")));
 		this.smtpMode = Data.nvl(smtp.getMode(), Data.nvl(Data.getWebEnv("smtpMode", MODE_SIMPLE)));
 		this.smtpFrom = Data.envl(Data.nvl(smtp.getFrom(), Data.getWebEnv("smtpFrom", "")));
 		this.keyStoreInstance = Data.envl(Data.nvl(smtp.getKeyStoreInstance(), Data.getWebEnv("smtpKeyStoreInstance", "")));
@@ -611,6 +627,26 @@ public class Email implements Serializable {
         return null;
 	}
 	
+	private String getOAuth2Token() {
+		if (oauth2token != null && oauth2tokenExpireDts != null && oauth2tokenExpireDts.isAfter(LocalDateTime.now().plusMinutes(5)))
+			return oauth2token;
+		try {
+			TokenResponse response = new RefreshTokenRequest(
+	            new NetHttpTransport(),
+	            new GsonFactory(),
+	            new GenericUrl(smtpTokenServerUrl), 
+	            smtpPassword).setClientAuthentication(
+	                new com.google.api.client.auth.oauth2.ClientParametersAuthentication(smtpClientId, smtpSecret)).execute();
+	        oauth2token = response.getAccessToken();
+	        oauth2tokenExpireDts = LocalDateTime.now().plusSeconds(response.getExpiresInSeconds());
+	        return oauth2token;
+		}
+		catch (IOException e) {
+			Log.logError("Error obtaining OAuth2 token: " + e.getMessage(), null, e);
+			return null;
+		}
+	}
+	
 	/**
 	 * Prepares the initial message for sending.  This part is the same regardless of whether 
 	 * sending an email or signed email, with or without attachments, or sending a text.
@@ -637,11 +673,20 @@ public class Email implements Serializable {
 	        p.put("mail.smtp.starttls.enable", "true");
 	        p.put("mail.smtp.ssl.trust", smtpHost);
 		}
+		else if (smtpMode == MODE_OAUTH2) {
+			p.put("mail.smtp.starttls.enable", "true");
+			p.put("mail.smtp.ssl.trust", smtpHost);
+			p.put("mail.smtp.auth.mechanisms", "XOAUTH2");
+			p.put("mail.smtp.auth.login.disable", "true");
+			p.put("mail.smtp.auth.plain.disable", "true");
+			p.put("mail.smtp.auth.xoauth2.disable", "false");
+			oauth2token = getOAuth2Token();
+		}
 		Session s = smtpUser == null ? Session.getDefaultInstance(p, null)
 				  : Session.getDefaultInstance(p, new Authenticator() {
 					    @Override
 					 	protected PasswordAuthentication getPasswordAuthentication() {
-			                return new PasswordAuthentication(smtpUser, smtpPassword);
+			                return new PasswordAuthentication(smtpUser, smtpMode == MODE_OAUTH2 ? oauth2token : smtpPassword);
 					 	}
 				  	});
 		MimeMessage m = new MimeMessage(s);

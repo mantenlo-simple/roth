@@ -21,7 +21,7 @@ limitations under the License.
 <%@taglib uri="roth-functions" prefix="rf"%>
 
 <r:form id="pinform" action="/AuthenticationServlet/getValidationCode" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'changePassword_content');">
-    <r:textBox id="userid" dataSource="userid" label="Username"/>
+    <r:textBox id="username" dataSource="username" label="Username"/>
     <r:break/>
     <r:textBox id="pin" label="PIN" dataSource="pin" password="true"
                onFocus="_$('pinform').onkeypress = function(event) {

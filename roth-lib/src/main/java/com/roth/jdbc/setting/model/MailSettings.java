@@ -30,6 +30,9 @@ public class MailSettings extends BaseSettings {
 	public String getProtocol() { return getValue("protocol"); }
 	public void setProtocol(String protocol) { setValue("protocol", protocol); }
 	
+	public String getAppPassword() { return getValue("appPassword"); }
+	public void setAppPassword(String appPassword) { setValue("appPassword", appPassword); }
+	
 	/*
 	public String getKeyStoreInstance() { return getValue("keyStoreInstance"); }
 	public void setKeyStoreInstance(String keyStoreInstance) { setValue("keyStoreInstance", keyStoreInstance); }

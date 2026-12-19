@@ -23,7 +23,7 @@ limitations under the License.
 
 <j:portlet servletPath="/Developer">
     <c:choose>
-        <c:when test="${empty jf:getUserName(pageContext)}">
+        <c:when test="${empty jf:getUsername(pageContext)}">
             <c:if test="${empty theme.homeUri}">
                 <div style="width: 100%; text-align: right;">${jf:value(pageContext, 'notLoggedIn')}</div><br/>
             </c:if>

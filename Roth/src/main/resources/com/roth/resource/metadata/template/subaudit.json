@@ -1,0 +1,7 @@
+{   
+	"name": "subaudit",
+	"columns": [
+		{ "name": "created_by", "dataType": "VARCHAR", "size": 256, "required": true },
+		{ "name": "created_dts", "dataType": "DATETIME", "required": true }
+	]
+}

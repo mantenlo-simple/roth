@@ -37,10 +37,13 @@ limitations under the License.
             containerId="rolelist" action="/Role/load?${params}" 
             columnMoving="true" columnSizing="true" sorting="true" searching="true"
             rowSelect="true" height="calc(100% - ${rf:mobile(pageContext) ? 25 : 101}px)" width="100%" exporting="true" wrapping="true">
+    <r:column caption="Role Id" dataSource="roleId" width="4em" key="true" visible="false"/>
     <r:column caption="Role Name" dataSource="roleName" width="12em" key="true"/>
     <r:column caption="Description" dataSource="description" width="40em"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="180"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Created By" dataSource="createdBy" width="180"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     
     <r:button type="add" action="/Role/edit?${params}"/>
     <r:button type="edit" action="/Role/edit?${params}"/>

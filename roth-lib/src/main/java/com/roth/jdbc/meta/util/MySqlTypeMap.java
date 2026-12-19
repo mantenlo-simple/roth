@@ -1,5 +1,8 @@
 package com.roth.jdbc.meta.util;
 
+import com.roth.base.util.Data;
+import com.roth.jdbc.util.DbmsType;
+
 public class MySqlTypeMap implements DataTypeMap {
 
 	@Override
@@ -10,6 +13,8 @@ public class MySqlTypeMap implements DataTypeMap {
 		case "INT" -> DataType.INT;
 		case "BIGINT" -> DataType.BIGINT;
 		case "DECIMAL" -> DataType.DECIMAL;
+		case "FLOAT" -> DataType.FLOAT;
+		case "DOUBLE" -> DataType.DOUBLE;
 		case "CHAR" -> DataType.CHAR;
 		case "VARCHAR" -> DataType.VARCHAR;
 		case "TEXT", "TINYTEXT", "MEDIUMTEXT", "LONGTEXT" -> DataType.LONGVARCHAR;
@@ -22,13 +27,15 @@ public class MySqlTypeMap implements DataTypeMap {
 	}
 
 	@Override
-	public String toDbmsType(DataType dataType, Integer a, Integer b, boolean required, boolean autoIncrement) {
+	public String toDbmsType(DataType dataType, Integer a, Integer b, boolean required, boolean autoIncrement, String defaultValue) {
 		String dbmsType = switch (dataType) { 
 		case TINYINT -> "TINYINT";
 		case SMALLINT -> "SMALLINT";
 		case INT -> "INT";
 		case BIGINT -> "BIGINT";
 		case DECIMAL -> "DECIMAL";
+		case FLOAT -> "FLOAT";
+		case DOUBLE -> "DOUBLE";
 		case CHAR -> "CHAR";
 		case VARCHAR -> "VARCHAR";
 		case LONGVARCHAR -> "LONGTEXT";
@@ -42,9 +49,10 @@ public class MySqlTypeMap implements DataTypeMap {
 			params = String.format("(%d)", a);
 		if (b != null && b > 0)
 			params = params.replace(")", String.format(",%d)", b));
-		String req = required ? " NOT NULL" : "";
+		String req = required && defaultValue == null ? " NOT NULL" : "";
 		String auto = autoIncrement ? " AUTO_INCREMENT" : "";
-		return dbmsType + params + req + auto;
+		String defVal = defaultValue == null ? "" : " DEFAULT " + (dataType.isNumberType() ? defaultValue : "'%s'".formatted(Data.sqlEscape(DbmsType.MYSQL, defaultValue, false)));
+		return dbmsType + params + req + auto + defVal;
 	}	
 		
 		

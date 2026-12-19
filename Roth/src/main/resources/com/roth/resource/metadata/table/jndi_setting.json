@@ -1,0 +1,38 @@
+{
+  "name": "jndi_setting",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "jndi_setting_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "jndi_setting_id",
+      "autoIncrement": true,
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "jndi_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "available",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "readonly",
+      "size": 1,
+      "dataType": "CHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": []
+}

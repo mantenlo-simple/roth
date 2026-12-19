@@ -1,19 +1,19 @@
 package com.roth.tags.html;
 
 import java.math.BigDecimal;
-import java.security.Principal;
 import java.sql.SQLException;
 import java.util.regex.Matcher;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.jsp.JspException;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.portal.model.Theme;
 import com.roth.portal.util.Portal;
 import com.roth.portal.util.StaticTheme;
+import com.roth.realm.RothPrincipal;
 import com.roth.tags.el.Resource;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.jsp.JspException;
 
 public class Page extends HtmlTag {
 	private static final long serialVersionUID = -608821442846061090L;
@@ -24,26 +24,42 @@ public class Page extends HtmlTag {
 	
 	public static String getPortalRoot() { return PORTAL_ROOT; }
 	public static void setPortalRoot(String portalRoot) { PORTAL_ROOT = portalRoot; }
-	
-	private String pageStart;
-	private String pageEnd;
-	
-	protected String hostname;
-	protected String userid;
-	protected String className = null;
-	
+
 	public void setThemeId(String themeId) { if (!Data.isEmpty(themeId)) setValue("themeId", themeId); }
 	public void setOnLoad(String onLoad) { setValue("onload", onLoad); }
+
+	protected String getPageStart() { return getStringValue("_pageStart"); }
+	protected void setPageStart(String pageStart) { if (pageStart == null) removeValue("_pageStart"); else setValue("_pageStart", pageStart); }
+	
+	protected String getPageEnd() { return getStringValue("_pageEnd"); }
+	protected void setPageEnd(String pageEnd) { if (pageEnd == null) removeValue("_pageEnd"); else setValue("_pageEnd", pageEnd); }
+	
+	protected String getHostname() { return getStringValue("_hostname"); }
+	protected void setHostname(String hostname) { if (hostname == null) removeValue("_hostname"); else setValue("_hostname", hostname); }
+	
+	protected Long getDesktopId() { return getLongValue("_desktopId"); }
+	protected void setDesktopId(Long desktopId) { if (desktopId == null) removeValue("_desktopId"); else setValue("_desktopId", desktopId); }
+	
+	protected Long getUserId() { return getLongValue("_userId"); }
+	protected void setUserId(Long userId) { if (userId == null) removeValue("_userId"); else setValue("_userId", userId); }
+	
+	protected String getDomainUsername() { return getStringValue("_domainUsername"); }
+	protected void setDomainUsername(String domainUsername) { if (domainUsername == null) removeValue("_domainUsername"); else setValue("_domainUsername", domainUsername); }
+	
+	protected String getClassName() { return getStringValue("_className"); }
+	protected void setClassName(String className) { if (className == null) removeValue("_className"); else setValue("_className", className); }
 	
 	@Override
 	public int doStartTag() throws JspException {
 		pageContext.setAttribute("contextRoot", pageContext.getServletContext().getContextPath());
 		pageContext.setAttribute("portalRoot", PORTAL_ROOT);
 		
-		Principal userp = ((HttpServletRequest)pageContext.getRequest()).getUserPrincipal(); 
-		userid = (userp != null) ? userp.getName() : "anonymous";
-		if (userid.endsWith("@default")) userid = userid.replaceAll("@default", "");
-		hostname = pageContext.getRequest().getServerName();
+		RothPrincipal userp = (RothPrincipal)((HttpServletRequest)pageContext.getRequest()).getUserPrincipal();
+		if (userp != null) {
+			setUserId(userp.getUserId());
+			setDomainUsername(userp.getDomainUsername());
+		}
+		setHostname(pageContext.getRequest().getServerName());
 		Theme theme = getTheme();
 		
 		// Theme CSS & JavaScript
@@ -60,13 +76,13 @@ public class Page extends HtmlTag {
 		}
 		
 		getPage(themeTags, pageContext.getRequest().getLocale().getLanguage());
-		println(pageStart);
+		println(getPageStart());
 		return EVAL_BODY_INCLUDE;
 	}
 	
 	@Override
 	public int doEndTag() throws JspException {
-		println(pageEnd);
+		println(getPageEnd());
 		release();
 		return EVAL_PAGE;
 	}
@@ -106,15 +122,15 @@ public class Page extends HtmlTag {
 	 */
 	protected Theme getTheme() {
 		String staticTheme = null;
-		try { staticTheme = StaticTheme.getTheme(pageContext.getServletContext().getRealPath("/"), hostname); }
-		catch (Exception e) { Log.logException(e, userid); }
+		try { staticTheme = StaticTheme.getTheme(pageContext.getServletContext().getRealPath("/"), getHostname()); }
+		catch (Exception e) { Log.logException(e, getDomainUsername()); }
 		Theme theme = new Theme();
 		theme.parseStaticTheme(staticTheme);
 		boolean mobile = ((HttpServletRequest)pageContext.getRequest()).getHeader("User-Agent").indexOf("Mobi") != -1;
 				
 		if (getValue("themeId") != null)
-			try { theme = new Portal().getTheme(new BigDecimal(getValue("themeId").toString()), hostname, mobile); }
-		    catch (SQLException e) { Log.logException(e, userid); }
+			try { theme = new Portal().getTheme(new BigDecimal(getValue("themeId").toString()), getHostname(), mobile); }
+		    catch (SQLException e) { Log.logException(e, getDomainUsername()); }
 		
 		pageContext.setAttribute("theme", theme);
 		return theme;
@@ -128,14 +144,16 @@ public class Page extends HtmlTag {
 	private void getPage(String themeTags, String language) {
 		String[] page = Data.readTextFile(getClass(), "/com/roth/tags/html/resource/page.html").split("PH_CONTENT");
 		String onload = (getValue("onload") == null) ? "" : attr("onload", getValue("onload").toString());
-		pageStart = page[0].replaceAll(Data.getULRegEx("PH_TITLE"), getTitle())
+		String rothDesktopId = getDesktopId() == null ? "" : "data-roth-desktop-id=\"%s\"".formatted(getDesktopId());
+		setPageStart(page[0].replaceAll(Data.getULRegEx("PH_TITLE"), getTitle())
 					       .replaceAll(Data.getULRegEx("PH_THEME"), themeTags)
 					       .replaceAll(Data.getULRegEx("PH_LOCALE"), language)
-					       .replaceAll(Data.getULRegEx("PH_CLASS"), Data.nvl(className))
+					       .replaceAll(Data.getULRegEx("PH_CLASS"), Data.nvl(getClassName()))
 					       .replaceAll(Data.getULRegEx("PH_ONLOAD"), Matcher.quoteReplacement(onload))
 					       .replaceAll(Data.getULRegEx("CONTEXT_ROOT"), pageContext.getServletContext().getContextPath())
-					       .replaceAll(Data.getULRegEx("PORTAL_ROOT"), PORTAL_ROOT);
-		pageEnd = page[1];
+					       .replaceAll(Data.getULRegEx("PORTAL_ROOT"), PORTAL_ROOT)
+					       .replaceAll(Data.getULRegEx("ROTH_DESKTOP_ID"), rothDesktopId));
+		setPageEnd(page[1]);
 	}
 	@Override
 	public String[][] getAttributes() {

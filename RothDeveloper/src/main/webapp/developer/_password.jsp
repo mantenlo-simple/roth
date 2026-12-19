@@ -25,10 +25,10 @@ limitations under the License.
 <j:textBox id="_password" label="Enter Password" dataSource="password" password="true" 
            onKeyDown="var e = event ? event : window.event; if (e.keyCode == 13) _$('_pwdok').click();"/>
 <j:break height="8"/>
-<j:button id="_pwdok" type="ok" onClick="_$('password').value = _$v('_password'); 
+<j:button id="_pwdok" type="ok" onClick="//_$v('password', _$v('_password')); 
                                          //_$('execForm').setAttribute('ajax', 'AJAX'); 
                                          //submitForm(_$('execForm'));
-                                         execStatement(null, true);  
+                                         execStatement(null, true, _$v('_password'));  
                                          //_$('execForm').removeAttribute('ajax'); 
                                          _$('password').value = ''; 
                                          Roth.getParentDialog(this).hide();"/>

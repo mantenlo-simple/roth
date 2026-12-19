@@ -22,6 +22,7 @@ import java.security.cert.CertificateNotYetValidException;
 import java.security.cert.X509Certificate;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Random;
 
 import javax.security.auth.x500.X500Principal;
@@ -30,6 +31,8 @@ import org.apache.catalina.realm.RealmBase;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
+import com.roth.portal.model.DomainBean;
+import com.roth.portal.model.UserBean;
 import com.roth.realm.util.RothRealmUtil;
 
 public class RothRealm extends RealmBase {
@@ -40,9 +43,6 @@ public class RothRealm extends RealmBase {
     public Long getSeed() { return seed; }
     public void setSeed(Long seed) { this.seed = seed; }
     
-    //@Override
-    //protected String getName() { return name; }
-    
     @Override
     protected String getPassword(String userid) {
         try { return new RothRealmUtil().getPassword(userid); }
@@ -51,22 +51,7 @@ public class RothRealm extends RealmBase {
     
     @Override
     protected Principal getPrincipal(String userid) {
-        return getPrincipal(userid, "");
-    }
-    
-    protected Principal getPrincipal(String userid, String password) {
-        try { return new RothRealmUtil().getPrincipal(userid, password); }
-        catch (SQLException e) { return null; }
-    }
-    
-    protected String getPasswordSource(String domain) {
-    	try { return new RothRealmUtil().getPasswordSource(domain); }
-        catch (SQLException e) { return null; }
-    }
-    
-    protected Integer getDaysToExpire(String userid) {
-    	try { return new RothRealmUtil().getDaysToExpire(userid); }
-        catch (SQLException e) { return null; }
+        return null;
     }
     
     @Override
@@ -105,56 +90,80 @@ public class RothRealm extends RealmBase {
     		Log.log("DEBUG", "Entering authenticate for user/pass", "com.roth.realm.RothRealm.authenticate(String, String)", null, false, null);
         // If either is null, then it's already known to be invalid, so don't bother going further.
         if (Data.isEmpty(userid) || Data.isEmpty(credentials)) return null;
-        int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
-        String pwdSource = getPasswordSource(_domain);
-        boolean validated = false;
-        Principal principal = null;
-        String password = null;
-        Integer daysToExpire = null;
-        Log.logDebug("pwdSource: " + pwdSource, _userid);
-        // If an alternative password source is set...
-        if (pwdSource != null) {
-        	if (pwdSource.startsWith("ldap:")) {
-        		/* LDAP format: url|domain|...
-        		       example: ldap://host.domain.com|domain.com|... */
-        		String[] url = pwdSource.split("\\|");
-        		Log.logDebug("ldap url: " + url[0], _userid);
-        		Log.logDebug("ldap domain: " + url[1], _userid);
-        		RothLdap ldap = new RothLdap(url[0], url[1], _userid, credentials);
-        		validated = ldap.isAuthenticated();
-        		if (validated) {
-        			password = digest(credentials, "SHA3-512");
-        			// The next line seems to fail.  Leave this out until investigated.
-        			//daysToExpire = ldap.getDaysToExpire();
-        		}
-        		else
-        			Log.logError(ldap.getAuthError(), _userid, null);
-        	}
-        }
-        // Otherwise use default behavior.
-        else {
-        	// Get stored password.
-	        password = getPassword(userid);
-	        // Check the credentials (password) against what is stored in the environment.
-	        validated = compareCredentials(password, credentials);
-	        daysToExpire = getDaysToExpire(userid);
-        }
-        // Log trace, if applicable.
-        if (containerLog.isTraceEnabled()) {
-            String code = (validated) ? "rothRealm.authSuccess" : "rothRealm.authFailure";
-            containerLog.trace(sm.getString(code, userid, credentials));
-        }
-        if (validated) {
-        	principal = getPrincipal(userid, password);
-        	((RothPrincipal)principal).setDaysToExpire(daysToExpire);
-        }
+        
+        // This may be an alias, a username, or a username with domain.  Get the userId to make this simpler.
         try {
-        	new RothRealmUtil().updateAuthLog(userid, credentials.hashCode(), "unknown", validated); 
+        	RothRealmUtil util = new RothRealmUtil();
+        	Long userId = util.getUserId(userid);
+        	UserBean user = util.get(UserBean.class, util.applyParameters("user_id = {1}", userId));
+        	DomainBean domain = util.get(DomainBean.class, util.applyParameters("domain_id = {1}", user.getDomainId()));
+        	String pwdSource = util.getPasswordSource(user.getDomainId());
+        	boolean validated = false;
+            Principal principal = null;
+            String password = null;
+            Integer daysToExpire = null;
+            
+            Log.logDebug("pwdSource: " + pwdSource, user.getUserId().toString());
+            
+            if (pwdSource != null) {
+            	if (pwdSource.startsWith("ldap:")) {
+            		/* LDAP format: url|domain|...
+            		       example: ldap://host.domain.com|domain.com|... */
+            		String[] url = pwdSource.split("\\|");
+            		Log.logDebug("ldap url: " + url[0], user.getUsername());
+            		Log.logDebug("ldap domain: " + url[1], user.getUsername());
+            		RothLdap ldap = new RothLdap(url[0], url[1], user.getUsername(), credentials);
+            		validated = ldap.isAuthenticated();
+            		if (validated) {
+            			password = digest(credentials, "SHA3-512");
+            			// The next line seems to fail.  Leave this out until investigated.
+            			//daysToExpire = ldap.getDaysToExpire();
+            		}
+            		else
+            			Log.logError(ldap.getAuthError(), user.getUsername(), null);
+            	}
+            }
+            // Otherwise use default behavior.
+            else {
+            	// Get stored password.
+    	        password = user.getPassword();
+    	        // Check the credentials (password) against what is stored in the environment.
+    	        validated = isActive(user) && !isLocked(user) && !isExpired(user) && compareCredentials(password, credentials);
+    	        daysToExpire = user.getExpireDts() == null ? null 
+    	        		     : Integer.valueOf((int)ChronoUnit.DAYS.between(LocalDateTime.now(), user.getExpireDts()));
+            }
+            // Log trace, if applicable.
+            if (containerLog.isTraceEnabled()) {
+                String code = (validated) ? "rothRealm.authSuccess" : "rothRealm.authFailure";
+                containerLog.trace(sm.getString(code, userid, credentials));
+            }
+            if (validated) {
+            	principal = util.getPrincipal(user, domain);
+            	((RothPrincipal)principal).setDaysToExpire(daysToExpire);
+            }
+            try {
+            	String username = principal != null ? ((RothPrincipal)principal).getDomainUsername() : userid;
+            	new RothRealmUtil().updateAuthLog(username, credentials.hashCode(), "unknown", validated); 
+            }
+            catch (SQLException e) { Log.logException(e, user.getUsername()); }
+            return principal;
         }
-        catch (SQLException e) { Log.logException(e, _userid); }
-        return principal;
+        catch (SQLException e) {
+        	Log.logDebug("Exception occurred getting user_id for input: %s%n%s".formatted(userid, e.getMessage()), null, "RothRealm");
+        	return null;
+        }
+    }
+    
+    private static boolean isActive(UserBean user) {
+    	return user.getActive() == null || user.getActive().equals("Y");
+    }
+    
+    private static boolean isLocked(UserBean user) {
+		return user.getLocked() != null && user.getLocked().equals("Y");
+	}
+    
+    private static boolean isExpired(UserBean user) {
+ 		return user.getExpireDts() != null && user.getExpireDts().isBefore(LocalDateTime.now());
     }
 
     public static String digest(String source, String algorithm) {
@@ -164,7 +173,7 @@ public class RothRealm extends RealmBase {
 			return Data.digest(source, algorithm);
 	}
     
-    protected boolean compareCredentials(String stored, String entered) {
+    public static boolean compareCredentials(String stored, String entered) {
         if (stored == null) return false;
         boolean restrictedAuth = Data.getWebEnv("restrictedAuth", true);
         /*

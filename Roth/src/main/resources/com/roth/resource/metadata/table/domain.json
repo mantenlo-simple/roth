@@ -1,0 +1,100 @@
+{
+  "name": "domain",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "domain_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "domain_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "domain_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "description",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "pwd_min_length",
+      "dataType": "INT"
+    },
+    {
+      "name": "pwd_require_mixed",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "pwd_require_number",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "pwd_require_special",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "pwd_shelf_life",
+      "dataType": "INT"
+    },
+    {
+      "name": "pwd_remember_count",
+      "dataType": "INT"
+    },
+    {
+      "name": "pwd_source",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "pwd_allow_reset",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "pwd_challenge_min",
+      "defaultValue": "1",
+      "dataType": "INT",
+      "required": true
+    },
+    {
+      "name": "pwd_max_expired_age",
+      "defaultValue": "0",
+      "dataType": "INT",
+      "required": true
+    },
+    {
+      "name": "lockout_count",
+      "defaultValue": "5",
+      "dataType": "INT",
+      "required": true
+    },
+    {
+      "name": "lockout_time",
+      "defaultValue": "300",
+      "dataType": "INT",
+      "required": true
+    },
+  	{
+  	  "name": "protect",
+  	  "size": 1,
+  	  "dataType": "CHAR",
+  	  "required": true,
+  	  "defaultValue": "N"
+  	}
+  ],
+  "foreignKeys": [],
+  "indexes": []
+}

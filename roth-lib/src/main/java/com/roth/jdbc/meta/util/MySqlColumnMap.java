@@ -58,7 +58,7 @@ public class MySqlColumnMap implements ColumnMap {
 	@Override
 	public String toSqlString(Column column) {
 		String name = column.getName();
-		String type = DataType.getTypeMap(databaseName()).toDbmsType(column.getDataType(), column.getSize(), column.getPrecision(), Data.nvl(column.isRequired(), false), Data.nvl(column.isAutoIncrement(), false));
+		String type = DataType.getTypeMap(databaseName()).toDbmsType(column.getDataType(), column.getSize(), column.getPrecision(), Data.nvl(column.isRequired(), false), Data.nvl(column.isAutoIncrement(), false), column.getDefaultValue());
 		return String.format("%s %s", name, type);
 	}
 

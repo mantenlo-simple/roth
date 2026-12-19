@@ -25,6 +25,7 @@ limitations under the License.
     <r:dataGrid dataSource="requestScope.themeOverrides"
                 containerId="themeoverrides" id="themeOverridesTable" dialogCaption="Host Override"
                 width="100%" height="314" rowSelect="true">
+        <r:column caption="" dataSource="themeOverrideId" width="40" key="true" visible="false"/>
         <r:column caption="" dataSource="themeId" width="40" key="true" visible="false"/>
         <r:column caption="Host Name" dataSource="hostName" width="225" key="true"/>
         <r:column caption="Alternate Theme" dataSource="altThemeId" width="140">

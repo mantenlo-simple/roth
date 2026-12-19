@@ -21,8 +21,9 @@ limitations under the License.
 <%@taglib uri="roth-functions" prefix="rf"%>
 
 <r:form action="/Role/saveProperty" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'roleproperties', function() { Roth.getDialog('editrolePropertyTable').hide(); });">
-    <r:hidden dataSource="roleName" value="${requestScope.roleProperty.roleName}"/>
-    <r:hidden dataSource="requestScope.roleProperty.roleName"/>
+    <r:hidden dataSource="roleId" value="${requestScope.roleProperty.roleId}"/>
+    <r:hidden dataSource="requestScope.roleProperty.rolePropertyId"/>
+    <r:hidden dataSource="requestScope.roleProperty.roleId"/>
     <r:hidden dataSource="requestScope.roleProperty.updatedBy"/>
     <r:hidden dataSource="requestScope.roleProperty.updatedDts"/>
 

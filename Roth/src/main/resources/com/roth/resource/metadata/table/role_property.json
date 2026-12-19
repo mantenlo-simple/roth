@@ -1,0 +1,59 @@
+{
+  "name": "role_property",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "role_property_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "role_property_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+	{
+      "name": "role_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "property_name",
+      "size": 192,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "property_value",
+      "size": 2048,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "role_property_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"role_id"
+	  ],
+	  "refTableName": "role",
+	  "refColumnNames": [
+	  	"role_id"
+	  ]
+	}
+  ],
+  "indexes": [
+    {
+	  "name": "role_property_udx",
+	  "columnNames": [
+	  	"role_id",
+		"property_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

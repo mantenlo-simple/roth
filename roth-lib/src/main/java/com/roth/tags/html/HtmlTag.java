@@ -191,6 +191,8 @@ public abstract class HtmlTag extends TagSupport {
 				html.append(" required");
 			else if (k.equals("_noRender") && this.getBooleanValue(k, false))
 				html.append(" noRender");
+			else if (k.equals("_multiple") && this.getBooleanValue(k, false))
+				html.append(" multiple");
 			else if (!k.startsWith("_")) { 
 				String value = Data.obj2Str(getValue(k));
 				if (k.equals("value"))

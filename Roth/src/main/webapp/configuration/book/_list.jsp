@@ -27,12 +27,14 @@ limitations under the License.
     <r:row onDblClick="editRecord('Book')"/>
     <r:column caption="Book ID" dataSource="bookId" width="40" key="true" visible="false"/>
     <r:column caption="Book Name" dataSource="bookName" width="190" key="true">
-        ${rowData.lineageIcons}${rowData.bookName}
+        ${rowData.treeNode.lineageIcons}${rowData.bookName}
     </r:column>
     <r:column caption="Book Title" dataSource="bookTitle" width="220"/>
     <r:column caption="Description" dataSource="description" width="220"/>
+    <r:column caption="Created By" dataSource="createdBy" width="180"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="180"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
     
     <r:button type="add" action="/Book/edit"/>
     <r:button type="edit" action="/Book/edit"/>

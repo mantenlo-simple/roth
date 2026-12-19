@@ -1,0 +1,65 @@
+<jaxb:bindings version="3.0"
+               xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb"
+               xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <!-- Target the specific file causing the error -->
+    <jaxb:bindings schemaLocation="xccdf_1.2.xsd">
+        
+        <!-- Rename xccdf textType to avoid collision with CPE's TextType -->
+        <jaxb:bindings node="//xs:complexType[@name='textType']">
+            <jaxb:class name="XccdfTextType"/>
+        </jaxb:bindings>
+        
+        <!-- Rename xccdf htmlTextType to avoid potential collisions -->
+        <jaxb:bindings node="//xs:complexType[@name='htmlTextType']">
+            <jaxb:class name="XccdfHtmlTextType"/>
+        </jaxb:bindings>
+        
+        <!-- Rename xccdf htmlTextWithSubType to avoid potential collisions -->
+        <jaxb:bindings node="//xs:complexType[@name='htmlTextWithSubType']">
+            <jaxb:class name="XccdfHtmlTextWithSubType"/>
+        </jaxb:bindings>
+        
+        <!-- Target the 'id' attribute specifically inside the 'Benchmark' element declaration -->
+        <jaxb:bindings node="//xs:element[@name='Benchmark']/xs:complexType/xs:attribute[@name='id']">
+            <!-- Rename the Java property to cleanly break the case collision -->
+            <jaxb:property name="benchmarkIdAttribute"/>
+        </jaxb:bindings>
+        
+        <jaxb:bindings node="//xs:complexType[@name='profileType']/xs:attribute[@name='id']">
+            <!-- Rename the Java property to cleanly break the case collision -->
+            <jaxb:property name="profileIdAttribute"/>
+        </jaxb:bindings>
+        
+        <jaxb:bindings node="//xs:complexType[@name='valueType']/xs:complexContent/xs:extension/xs:attribute[@name='id']">
+            <!-- Rename the Java property to cleanly break the case collision -->
+            <jaxb:property name="valueIdAttribute"/>
+        </jaxb:bindings>
+        
+        <!-- Target the uppercase 'Id' attribute specifically within the Benchmark element -->
+        <jaxb:bindings node="//xs:element[@name='Benchmark']/xs:complexType/xs:attribute[@name='Id']">
+            <jaxb:property name="benchmarkIdCapital"/>
+        </jaxb:bindings>
+
+        <!-- Target the uppercase 'Id' attribute in itemType (base type for Group/Rule elements) -->
+        <jaxb:bindings node="//xs:complexType[@name='itemType']/xs:attribute[@name='Id']">
+            <jaxb:property name="itemIdCapital"/>
+        </jaxb:bindings>
+
+        <!-- Target the uppercase 'Id' attribute in profileType -->
+        <jaxb:bindings node="//xs:complexType[@name='profileType']/xs:attribute[@name='Id']">
+            <jaxb:property name="profileIdCapital"/>
+        </jaxb:bindings>
+
+        <!-- Target the uppercase 'Id' attribute in testResultType -->
+        <jaxb:bindings node="//xs:complexType[@name='testResultType']/xs:attribute[@name='Id']">
+            <jaxb:property name="testResultIdCapital"/>
+        </jaxb:bindings>
+
+        <!-- Target the uppercase 'Id' attribute in tailoringType -->
+        <jaxb:bindings node="//xs:complexType[@name='tailoringType']/xs:attribute[@name='Id']">
+            <jaxb:property name="tailoringIdCapital"/>
+        </jaxb:bindings>
+
+    </jaxb:bindings>
+</jaxb:bindings>

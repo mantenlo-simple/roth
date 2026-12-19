@@ -30,12 +30,14 @@ import com.roth.base.util.Data;
 import com.roth.servlet.util.Browser;
 import com.roth.servlet.util.Condition;
 import com.roth.servlet.util.Evaluator;
+import com.sass_lang.embedded_protocol.OutputStyle;
+import com.sass_lang.embedded_protocol.Syntax;
 
-import io.bit3.jsass.CompilationException;
-import io.bit3.jsass.Compiler;
-import io.bit3.jsass.Options;
-import io.bit3.jsass.Output;
-import io.bit3.jsass.OutputStyle;
+import de.larsgrefer.sass.embedded.CompileSuccess;
+import de.larsgrefer.sass.embedded.SassCompilationFailedException;
+import de.larsgrefer.sass.embedded.SassCompiler;
+import de.larsgrefer.sass.embedded.SassCompilerFactory;
+
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
@@ -92,12 +94,22 @@ public class CssServlet extends HttpServlet {
 		String source = new String(Files.readAllBytes(Paths.get(realPath)));
 		if (!compiled)
 			return source;
-		String output = compile(processFile(source, browser, context, filename), compressed);
+		String extension = getExtension(filename);
+		Syntax syntax = extension.equalsIgnoreCase("SASS") ? Syntax.INDENTED : Syntax.SCSS;
+		String output = compile(processFile(source, browser, context, filename), syntax, compressed);
 		if (realPath != null)
 			putCache(realPath, output);
 		return output;
 	}
 	
+	/**
+	 * Process a file a line at a time looking for programmatic conditions, and evaluate any found.
+	 * @param source
+	 * @param browser
+	 * @param context
+	 * @param path
+	 * @return
+	 */
 	public static String processFile(String source, Browser browser, ServletContext context, String path) {
 		Evaluator evaluator = new Evaluator();
 		String[] lines = Data.splitLF(source);
@@ -112,23 +124,39 @@ public class CssServlet extends HttpServlet {
 		return result.toString();
 	}
 	
-	public static String compile(String source, boolean compressed) {
+	/**
+	 * Compile a string containing SCSS or SASS.  If the source contains the string "&#47;* Syntax:SASS *&#47;", then it will be interpreted
+	 * as SASS, otherwise it will be interpreted as SCSS.
+	 * @param source
+	 * @param compressed
+	 * @return
+	 */
+	public static String compile(String source, Syntax syntax, boolean compressed) {
 		LocalDateTime start = LocalDateTime.now();
-		Options options = new Options();
-		options.setIndent("    ");
-		options.setOutputStyle(compressed ? OutputStyle.COMPRESSED : OutputStyle.EXPANDED);
-		try {
-			Output output = new Compiler().compileString(source, null, null, options);
-			return output.getCss();
-		} catch (CompilationException e) {
+		if (syntax == null)
+			syntax = Syntax.SCSS;
+		try (SassCompiler sassCompiler = SassCompilerFactory.bundled()) {
+		    CompileSuccess compileSuccess = sassCompiler.compileString(source, syntax, compressed ? OutputStyle.COMPRESSED : OutputStyle.EXPANDED);
+		    return compileSuccess.getCss();
+		}
+		catch (IOException | SassCompilationFailedException e) {
 			Log.logException(e, null);
-			return "";
-		} finally {
+			return source;
+		}
+		finally {
 			LocalDateTime end = LocalDateTime.now();
 			Log.logDebug(String.format("SCSS Compile Time: %.2f milliseconds.", Double.valueOf(Duration.between(start, end).getNano()) / 1_000_000), null, "CssServlet.compile");
 		}
 	}
 
+	/**
+	 * Process a line from the SCSS/SASS source to check for programmatic conditions, and evaluate them if found.
+	 * @param source
+	 * @param browser
+	 * @param evaluator
+	 * @param context
+	 * @return
+	 */
 	protected static String processLine(String source, Browser browser, Evaluator evaluator, ServletContext context) {
 		boolean inBlock = evaluator.getCond() != null && 
 						  evaluator.getCond().isBlock();
@@ -183,5 +211,12 @@ public class CssServlet extends HttpServlet {
 		} else { 
 			return source;
 		}
+	}
+	
+	public static String getExtension(String filename) {
+		if (filename == null)
+	        return "";
+	    int p = filename.lastIndexOf('.');
+        return p > 0 ? filename.substring(p + 1) : "";
 	}
 }

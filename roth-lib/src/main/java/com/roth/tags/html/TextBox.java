@@ -95,7 +95,12 @@ public class TextBox extends InputTag {
 		boolean ro = isReadOnly(); removeValue("readonly");
 		if (ro) 
 			setValue("readonly", "readonly");
-		println(getTextBox(getId(), (String)getValue("_datasource"), escapeValue(value), (String)getValue("_label"), null, (String)getValue("_width"), this.getHTMLAttributes(), password));
+		String label = getStringValue("_label");
+		String subLabel = getStringValue("_subLabel");
+		if (subLabel != null) {
+			label += "<span>(%s)</span>".formatted(subLabel);
+		}
+		println(getTextBox(getId(), (String)getValue("_datasource"), escapeValue(value), label, null, (String)getValue("_width"), this.getHTMLAttributes(), password));
 		release();
 		return EVAL_PAGE;
 	}

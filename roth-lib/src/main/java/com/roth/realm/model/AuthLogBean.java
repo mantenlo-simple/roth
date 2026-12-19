@@ -14,7 +14,6 @@ public class AuthLogBean implements Serializable, StateBean {
     private static final long serialVersionUID = 1L;
 
     private Long authLogId;
-    private Long domainId;
     private LocalDateTime eventDts;
     private Integer pwdHash;
     private String remoteHost;
@@ -22,9 +21,8 @@ public class AuthLogBean implements Serializable, StateBean {
     private String userid;
     
     public AuthLogBean() {}
-    public AuthLogBean(String userid, Long domainId, Integer pwdHash, String remoteHost, boolean validated) {
+    public AuthLogBean(String userid, Integer pwdHash, String remoteHost, boolean validated) {
     	this.userid = userid;
-    	this.domainId = domainId;
     	this.pwdHash = pwdHash;
     	this.remoteHost = remoteHost;
     	status = validated ? "S" : "F";
@@ -34,9 +32,6 @@ public class AuthLogBean implements Serializable, StateBean {
     public Long getAuthLogId() { return authLogId; }
 	public void setAuthLogId(Long authLogId) { this.authLogId = authLogId; }
 	
-	public Long getDomainId() { return domainId; }
-    public void setDomainId(Long domainId) { this.domainId = domainId; }
-
     public LocalDateTime getEventDts() { return eventDts; }
 	public void setEventDts(LocalDateTime eventDts) { this.eventDts = eventDts; }
 	
@@ -55,9 +50,6 @@ public class AuthLogBean implements Serializable, StateBean {
     @Override
     public boolean isNew() {
     	boolean result = authLogId == null;
-    	if (result)
-    		authLogId = -1L;
-    	if (domainId == null) domainId = -999999999L;
     	return result; 
     }
 }

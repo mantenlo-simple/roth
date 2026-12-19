@@ -19,7 +19,7 @@ limitations under the License.
 <%@taglib uri="roth" prefix="r"%>
 <%@taglib uri="roth-functions" prefix="rf"%>
 
-<r:form action="/Book/savePage?bookName=${param['bookName']}" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'bookcontent')" autoComplete="off" onSubmit="Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
+<r:form action="/Book/savePage?bookName=${param['bookName']}" method="AJAX" onAjax="Roth.ajax.htmlCallback({request, containerId: 'bookcontent', closeParent: this})" autoComplete="off" onSubmit="Roth.getDialog('wait').wait();">
     <c:choose>
         <c:when test="${empty requestScope.page.portletId}">
             <r:select label="Portlet" optionsDataSource="${requestScope.portlets}" dataSource="requestScope.page.portletId" width="${rf:mobile(pageContext) ? '100%' : '200px'}" required="true"/>
@@ -34,6 +34,7 @@ limitations under the License.
     </c:if>
     <r:textBox label="Page Title" id="pageTitle" dataSource="requestScope.page.pageTitle" width="${rf:mobile(pageContext) ? '100%' : '180px'}" required="true"/>
     
+    <r:hidden dataSource="requestScope.page.pageId"/>
     <r:hidden dataSource="requestScope.page.bookId"/>
     <r:hidden dataSource="requestScope.page.sequence" value="${!empty requestScope.page.sequence ? requestScope.page.sequence : param['sequence']}"/>
     <r:hidden dataSource="requestScope.page.updatedBy"/>

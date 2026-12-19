@@ -135,6 +135,8 @@ public class MetaUtil extends JdbcUtil {
 	 * @throws SQLException
 	 */
 	public void createLogTable(String tableName) throws SQLException {
+		if (tableName.contains("`"))
+			tableName = tableName.replace("`", "");
 		String statement = getSQLFileNull(getDbName().getDbmsName()[0].toLowerCase() + "_create_log_table.sql");
 		if (statement == null)
 			throw new SQLException("No log table creation statement is defined for this database name(" + getDbName() + ").");
@@ -298,7 +300,7 @@ public class MetaUtil extends JdbcUtil {
 		if (table.hasLog()) {
 			createMetaTable(table.getLogTable());
 			create = processor.createLogTrigger(table);
-			Log.logInfo("\n" + create + "\n", null, "createMetaObjects");	
+			Log.logInfo("\n" + create + "\n", null, "createMetaObjects");
 			execUpdate(create);
 		}
 		/* Need to find a way to get this working properly with the log tables.
@@ -342,13 +344,21 @@ public class MetaUtil extends JdbcUtil {
 		if (init != null) {
 			String[] lines = Data.splitLF(init);
 			String statement = "";
-			for (String line : lines)
-				if (line.trim().equals(";")) {
+			String delimiter = ";";
+			for (String line : lines) {
+				// If the line starts with "DELIMITER" then the rest of the line is the new delimiter.  If no delimiter is specified then it defaults to ";".
+				if (line.trim().startsWith("DELIMITER")) {
+					delimiter = line.trim().substring(9).trim();
+					if (Data.isEmpty(delimiter))
+						delimiter = ";";
+				}
+				else if (line.trim().equals(delimiter)) {
 					result.add(statement.trim());
 					statement = "";
 				}
 				else
 					statement += line + "\n";
+			}
 			if (!statement.equals(""))
 				result.add(statement.trim());
 		}

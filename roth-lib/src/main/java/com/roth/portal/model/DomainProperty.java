@@ -22,13 +22,17 @@ import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.util.Portal;
 
 @JdbcTable(name = "domain_property",
-           primaryKeyColumns = {"domain_id", "property_name"})
+           primaryKeyColumns = {"domain_property_id"})
 public class DomainProperty extends AbstractProperty {
     private static final long serialVersionUID = 1L;
 
+    private Long domainPropertyId;
     private Long domainId;
 
-    public Long getDomainId() { return domainId; }
+    public Long getDomainPropertyId() { return domainPropertyId; }
+	public void setDomainPropertyId(Long domainPropertyId) { this.domainPropertyId = domainPropertyId; }
+	
+	public Long getDomainId() { return domainId; }
     public void setDomainId(Long domainId) { this.domainId = domainId; }
 
     public static DomainProperty getDomainProperty(String userid, String propertyName) throws SQLException {

@@ -22,15 +22,13 @@ limitations under the License.
 <r:form action="/User/saveRoles" method="AJAX" onAjax="Roth.ajax.htmlCallback(request, 'userroles')" autoComplete="off" onSubmit="Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
     <r:dataGrid dataSource="requestScope.userRoles" height="25em" containerId="userroles">
         <r:row onClick="clickGridCheckbox(event, this);"/>
-        <r:column caption="" dataSource="userid" width="43px">
+        <r:column caption="" dataSource="userId" width="43px">
             <r:checkBox id="userroles-chkbox-${rowIndex}" 
-            			dataSource="requestScope.userRoles[${rowIndex}].userid"
-             			value="${!empty requestScope.userRoles[rowIndex].userid ? param['userid'] : ''}"
-             			boolValues="|${param['userid']}"/>
-            <r:hidden dataSource="requestScope.userRoles[${rowIndex}].domainId"/>
-            <r:hidden dataSource="requestScope.userRoles[${rowIndex}].roleName"/>
-            <r:hidden dataSource="requestScope.userRoles[${rowIndex}].createdBy"/>
-            <r:hidden dataSource="requestScope.userRoles[${rowIndex}].createdDts"/>
+            			dataSource="requestScope.userRoles[${rowIndex}].userId"
+             			value="${!empty requestScope.userRoles[rowIndex].userId ? param['userId'] : ''}"
+             			boolValues="|${param['userId']}"/>
+            <r:hidden dataSource="requestScope.userRoles[${rowIndex}].roleId"/>
+            <r:hidden dataSource="requestScope.userRoles[${rowIndex}].userRoleId"/>
         </r:column>
         <r:column caption="Role Name" dataSource="roleName" width="14em"/>
         <r:column caption="Assigned By" dataSource="createdBy" width="11em"/>
@@ -39,7 +37,7 @@ limitations under the License.
         <r:button type="save" formSubmit="true"/>
         <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
     </r:dataGrid>
-    <input type="hidden" name="userid" id="userid" value="${param['userid']}"/>
+    <input type="hidden" name="userId" id="userId" value="${param['userId']}"/>
     <input type="hidden" name="domainId" id="domainId" value="${param['domainId']}"/>
 </r:form>
 <div class="jbreak"></div>

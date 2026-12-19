@@ -14,12 +14,14 @@ import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.servlet.CssServlet;
 import com.roth.servlet.util.Browser;
+import com.sass_lang.embedded_protocol.Syntax;
 
 public class Style extends BodyTagSupport {
 	private static final long serialVersionUID = -8697706475277404113L;
 
 	public void setCompressed(boolean compressed) { setValue("compressed", compressed); }
 	public void setFilename(String filename) { setValue("filename", filename); }
+	public void setSyntax(String syntax) { setValue("syntax", syntax); }
 	
 	@Override
 	public int doStartTag() throws JspException {
@@ -39,6 +41,7 @@ public class Style extends BodyTagSupport {
 		String error = null;
 		String cache = null;
 		if (realPath != null) {
+			setValue("syntax", CssServlet.getExtension(filename));
 			cache = CssServlet.getCache(realPath);
 			if (cache == null) {
 				try {
@@ -51,7 +54,7 @@ public class Style extends BodyTagSupport {
 		} else
 			source = getBodyContent().getString();
 		if (source != null) {
-			String output = CssServlet.compile(CssServlet.processFile(source, browser, context, realPath), compressed);
+			String output = CssServlet.compile(CssServlet.processFile(source, browser, context, realPath), getSyntax(), compressed);
 			println("<style type=\"text/css\">\n" + output + "\n</style>");
 			if (realPath != null)
 				CssServlet.putCache(realPath, output);
@@ -72,6 +75,11 @@ public class Style extends BodyTagSupport {
 			return context.getRealPath(filename);
 		String uri = request.getRequestURI();
 		return context.getRealPath(uri.substring(context.getContextPath().length(), uri.lastIndexOf("/") + 1) + filename);
+	}
+	
+	protected Syntax getSyntax() {
+		String syntax = (String)getValue("syntax");
+		return syntax == null ? Syntax.SCSS : syntax.equalsIgnoreCase("SASS") ? Syntax.INDENTED : Syntax.SCSS;
 	}
 	
 	// Output Functions

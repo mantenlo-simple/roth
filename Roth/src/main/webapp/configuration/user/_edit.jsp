@@ -19,11 +19,16 @@ limitations under the License.
 <%@taglib uri="roth" prefix="r"%>
 <%@taglib uri="roth-functions" prefix="rf"%>
 
-<c:set var="params" value="userid=${param['userid']}&domainId=${param['domainId']}"/>
+<c:set var="params" value="userId=${requestScope.user.userId}&username=${param['username']}&domainId=${requestScope.user.domainId}"/>
+<c:set var="params">${params}&fDomainId=${param['fDomainId']}</c:set>
+<c:set var="params">${params}&fUserid=${param['userid']}</c:set>
+<c:set var="params">${params}&fName=${param['fName']}</c:set>
+<c:set var="params">${params}&fLocked=${param['fLocked']}</c:set>
+<c:set var="params">${params}&fActive=${param['fActive']}</c:set>
 <%-- <r:tabset onSelect="Roth.tabset.getPage(this, 'userid=${param['userid']}&domainId=${param['domainId']}')"> --%>
 <r:tabset>
     <r:option caption="User" value="users" pageId="userdata" iconName="user" selected="true" />
-    <c:if test="${!empty param['userid']}">
+    <c:if test="${!empty requestScope.user.userId}">
         <%-- <r:option caption="Domains" value="domains" pageId="userdomains" iconName="globe" action="/User/loadDomains"/> --%>
         <r:option caption="Groups" value="groups" pageId="usergroups" iconName="users" action="/User/loadGroups?${params}"/>
         <r:option caption="Roles" value="roles" pageId="userroles" iconName="shield-alt" action="/User/loadRoles?${params}"/>
@@ -37,7 +42,7 @@ limitations under the License.
 	<r:break height="0.5em"/>
 </c:if>
 
-<div id="userdata" style="width: ${rf:mobile(pageContext) ? '100%' : '536px'};">
+<div id="userdata" style="width: ${rf:mobile(pageContext) ? '100%' : '593px'};">
     <jsp:include page="__userdata.jsp"/>
 </div>
 

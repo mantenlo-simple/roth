@@ -1,0 +1,68 @@
+{
+  "name": "theme_link",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "theme_link_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "theme_link_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+	{
+      "name": "theme_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "sequence",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "link_title",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "link_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "target",
+      "size": 20,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "theme_link_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"theme_id"
+	  ],
+	  "refTableName": "theme",
+	  "refColumnNames": [
+	  	"theme_id"
+	  ]
+	}
+  ],
+  "indexes": [
+  	{
+      "name": "theme_link_udx",
+      "columnNames": [
+        "theme_id",
+        "sequence"
+      ],
+	  "unique": true
+    }
+  ]
+}

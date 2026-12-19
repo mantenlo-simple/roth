@@ -25,7 +25,12 @@ public class MySqlProcessor extends MetaProcessor {
 	
 	public MySqlProcessor() { super(DbmsType.MYSQL); }
 
-	@SuppressWarnings("unchecked")
+	@Override
+	protected String safeId(String source) {
+		return "`%s`".formatted(source);
+	}
+	
+@SuppressWarnings("unchecked")
 	@Override
 	public String alterTable(Table oldDefinition, Table newDefinition) {
 		// Columns
@@ -76,7 +81,7 @@ public class MySqlProcessor extends MetaProcessor {
 
 	@Override
 	public String createTable(Table definition) {
-		StringBuilder result = new StringBuilder(String.format("CREATE TABLE %s.%s(%s    ", definition.getSchema(), definition.getName(), LF));
+		StringBuilder result = new StringBuilder(String.format("CREATE TABLE %s.%s(%s    ", definition.getSchema(), safeId(definition.getName()), LF));
 		// Columns
 		for (Column column : definition.getColumns())
 			result.append(String.format("%s,%s    ", new MySqlColumnMap().toSqlString(column), LF));
@@ -94,7 +99,7 @@ public class MySqlProcessor extends MetaProcessor {
 	
 	protected String createForeignKey(ForeignKey definition) {
 		String result = "FOREIGN KEY " + definition.getName() + " (" + Data.join(definition.getColumnNames(), ",") + ")" +
-	                    " REFERENCES " + definition.getRefTableName() + " (" + Data.join(definition.getRefColumnNames(), ",") + ")";
+	                    " REFERENCES " + safeId(definition.getRefTableName()) + " (" + Data.join(definition.getRefColumnNames(), ",") + ")";
 		if (Data.nvl(definition.getCascadeDelete(), false))
 			result += " ON DELETE CASCADE";
 		return result;
@@ -107,7 +112,7 @@ public class MySqlProcessor extends MetaProcessor {
 
 	private String logTrigger = """
 			CREATE TRIGGER {SCHEMA_NAME}.{TABLE_NAME}_log_au 
-			AFTER UPDATE ON {SCHEMA_NAME}.{TABLE_NAME}
+			AFTER UPDATE ON {SCHEMA_NAME}.`{TABLE_NAME}`
 			FOR EACH ROW
 			BEGIN
 			    {CONDITIONS}\
@@ -168,7 +173,7 @@ public class MySqlProcessor extends MetaProcessor {
 	private String applyArchiveInsert(String schemaName, String tableName, StringBuilder columns, StringBuilder primaryCondition) {
 		return archiveInsert
 				.replace(SCHEMA_NAME, schemaName)
-				.replace(TABLE_NAME, tableName)
+				.replace(TABLE_NAME, safeId(tableName))
 	            .replace(COLUMNS, columns)
 	            .replace(PRIMARY_CONDITION, primaryCondition);
 	}
@@ -188,15 +193,15 @@ public class MySqlProcessor extends MetaProcessor {
 			insert += applyArchiveInsert(definition.getSchema(), definition.getName() + "_log", columns, primaryCondition);
 		return archiveTrigger
 				.replace(SCHEMA_NAME, definition.getSchema())
-				.replace(TABLE_NAME, definition.getName())
+				.replace(TABLE_NAME, safeId(definition.getName()))
 				.replace(INSERT, insert);
 	}
 
 	@Override
-	public Table infoToTable(TableInfoBean info, String jndiName) throws SQLException {
+	public Table toTable(TableInfoBean info, String jndiName) throws SQLException {
 		Table table = new Table();
 		table.setSchema(info.getSchema());
-		table.setName(info.getTableName());
+		table.setName(safeId(info.getTableName()));
 		MetaUtil util = new MetaUtil(jndiName);
 		// Read indexes to find primary key, and process other indexes
 		List<IndexInfoBean> ixinfo = util.getIndexes(info.getTableId());
@@ -222,7 +227,7 @@ public class MySqlProcessor extends MetaProcessor {
 				ForeignKey foreign = new ForeignKey();
 				foreign.setName(fk.getConstraintName());
 				foreign.setColumnNames(fk.getColumnNames().replace(" ", "").split(","));
-				foreign.setRefTableName(fk.getReferencedTableName());
+				foreign.setRefTableName(safeId(fk.getReferencedTableName()));
 				foreign.setRefColumnNames(fk.getReferencedColumnNames().replace(" ", "").split(","));
 				foreign.setCascadeDelete("CASCADE".equals(fk.getDeleteRule()) ? true : null);
 				table.getForeignKeys().add(foreign);
@@ -240,12 +245,12 @@ public class MySqlProcessor extends MetaProcessor {
 	public Column toColumn(ColumnInfoBean info) {
 		if (info == null)
 			return null;
-		Column result = new Column();
-		result.setName(info.getColumnName());
-		result.setRequired("NOT NULL".equals(info.getNullConstraint()));
-		result.setAutoIncrement(info.getColumnType().toUpperCase().contains("AUTO_INCREMENT"));
-		result.setDataType(getDataTypeMap().fromDbmsType(LF, null, null));
-		return result;
+		Column column = new Column();
+		column.setName(info.getColumnName());
+		column.setRequired("NOT NULL".equals(info.getNullConstraint()));
+		column.setAutoIncrement(info.getColumnType().toUpperCase().contains("AUTO_INCREMENT"));
+		column.setDataType(getDataTypeMap().fromDbmsType(LF, null, null));
+		return column;
 	}
 
 	@Override

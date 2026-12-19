@@ -32,10 +32,10 @@ public class Home extends ActionServlet {
 			if (conn.getRequest().getUserPrincipal() == null)
 				return "success";
 			conn.getRequest().setAttribute("homeInit", "true");
-			String userid = conn.getUserName();
+			Long userId = conn.getUserId();
 			PortalUtil util = new PortalUtil();
-			putBean(util.getAvailableDesktops(userid), "availableDesktops", "request", conn);
-			putBean(util.getLinks(userid), "links", "request", conn);
+			putBean(util.getAvailableDesktops(userId), "availableDesktops", "request", conn);
+			putBean(util.getLinks(userId), "links", "request", conn);
 			/*
 			String where = "(domain_id IS NULL " +
 						"OR  (domain_id = {1} " +

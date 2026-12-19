@@ -1,5 +1,8 @@
 package com.roth.jdbc.meta.util;
 
+import com.roth.base.util.Data;
+import com.roth.jdbc.util.DbmsType;
+
 public class PostgreSqlTypeMap implements DataTypeMap {
 
 	@Override
@@ -8,7 +11,9 @@ public class PostgreSqlTypeMap implements DataTypeMap {
 		case "SMALLINT" -> DataType.SMALLINT;
 		case "INT", "INTEGER" -> DataType.INT;
 		case "BIGINT" -> DataType.BIGINT;
-		case "DECIMAL", "NUMERIC", "REAL", "DOUBLE PRECISION" -> DataType.DECIMAL;
+		case "DECIMAL", "NUMERIC" -> DataType.DECIMAL;
+		case "REAL" -> DataType.FLOAT;
+		case "DOUBLE PRECISION" -> DataType.DOUBLE;
 		case "CHAR", "CHARACTER" -> DataType.CHAR;
 		case "VARCHAR", "CHARACTER VARYING" -> DataType.VARCHAR;
 		case "TEXT" -> DataType.LONGVARCHAR;
@@ -21,12 +26,14 @@ public class PostgreSqlTypeMap implements DataTypeMap {
 	}
 
 	@Override
-	public String toDbmsType(DataType dataType, Integer a, Integer b, boolean required, boolean autoIncrement) {
+	public String toDbmsType(DataType dataType, Integer a, Integer b, boolean required, boolean autoIncrement, String defaultValue) {
 		String dbmsType = switch (dataType) { 
 		case TINYINT, SMALLINT -> autoIncrement ? "SMALLSERIAL" : "SMALLINT";
 		case INT -> autoIncrement ? "SERIAL" : "INT";
 		case BIGINT -> autoIncrement ? "BIGSERIAL" : "BIGINT";
 		case DECIMAL -> "DECIMAL";
+		case FLOAT -> "REAL";
+		case DOUBLE -> "DOUBLE PRECISION";
 		case CHAR -> "CHAR";
 		case VARCHAR -> "VARCHAR";
 		case LONGVARCHAR -> "LONGTEXT";
@@ -40,8 +47,9 @@ public class PostgreSqlTypeMap implements DataTypeMap {
 			params = String.format("(%d)", a);
 		if (b != null && b > 0)
 			params = params.replace(")", String.format(",%d)", b));
-		String req = required ? " NOT NULL" : "";
-		return dbmsType + params + req;
+		String req = required && defaultValue == null ? " NOT NULL" : "";
+		String defVal = defaultValue == null ? "" : " DEFAULT " + (dataType.isNumberType() ? defaultValue : "'%s'".formatted(Data.sqlEscape(DbmsType.POSTGRESQL, defaultValue, false)));
+		return dbmsType + params + req + defVal;
 	}	
 		
 		

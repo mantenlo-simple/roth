@@ -34,14 +34,21 @@ limitations under the License.
         <name>getUserId</name>
         <function-class>com.roth.tags.el.User</function-class>
         <function-signature>
-            java.lang.String getUserId(jakarta.servlet.jsp.PageContext)
+            java.lang.Long getUserId(jakarta.servlet.jsp.PageContext)
         </function-signature>
     </function>
     <function>
-        <name>getUserName</name>
+        <name>getUsername</name>
         <function-class>com.roth.tags.el.User</function-class>
         <function-signature>
-            java.lang.String getUserName(jakarta.servlet.jsp.PageContext)
+            java.lang.String getUsername(jakarta.servlet.jsp.PageContext)
+        </function-signature>
+    </function>
+        <function>
+        <name>getDomainUsername</name>
+        <function-class>com.roth.tags.el.User</function-class>
+        <function-signature>
+            java.lang.String getDomainUsername(jakarta.servlet.jsp.PageContext)
         </function-signature>
     </function>
     <function>
@@ -49,6 +56,13 @@ limitations under the License.
         <function-class>com.roth.tags.el.User</function-class>
         <function-signature>
             java.lang.String getUserFullName(jakarta.servlet.jsp.PageContext)
+        </function-signature>
+    </function>
+    <function>
+        <name>getUserFirstName</name>
+        <function-class>com.roth.tags.el.User</function-class>
+        <function-signature>
+            java.lang.String getUserFirstName(jakarta.servlet.jsp.PageContext)
         </function-signature>
     </function>
     <function>

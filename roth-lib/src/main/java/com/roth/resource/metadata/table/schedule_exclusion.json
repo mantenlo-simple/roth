@@ -1,0 +1,55 @@
+{
+  "name": "schedule_exclusion",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "schedule_exclusion_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "schedule_exclusion_id",
+      "autoIncrement": true,
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "schedule_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "start_date",
+      "dataType": "DATE",
+      "required": true
+    },
+    {
+      "name": "end_date",
+      "dataType": "DATE"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "schedule_exclusion_fk",
+	  "columnNames": [
+	  	"schedule_id"
+	  ],
+	  "refTableName": "schedule",
+	  "refColumnNames": [
+	  	"schedule_id"
+	  ],
+	  "cascadeDelete": true
+	}
+  ],
+  "indexes": [
+	{
+	  "name": "schedule_exclusion_idx",
+	  "columnNames": [
+	  	"schedule_id"
+	  ]
+	}
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "role",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "role_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "role_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "role_name",
+      "size": 50,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "description",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+	{
+	  "name": "protect",
+	  "size": 1,
+	  "dataType": "CHAR",
+	  "required": true,
+	  "defaultValue": "N"
+	}
+  ],
+  "foreignKeys": [],
+  "indexes": [
+	{
+	  "name": "role_udx",
+	  "columnNames": [
+	  	"role_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

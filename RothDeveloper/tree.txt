@@ -1,0 +1,371 @@
+com.roth:RothDeveloper:war:7.0.6
++- com.roth:roth-lib:jar:7.0.6:provided
+|  +- org.eclipse.angus:angus-activation:jar:2.0.3:provided (version managed from 2.0.3)
+|  |  \- (jakarta.activation:jakarta.activation-api:jar:2.1.4:provided - version managed from 2.1.4; omitted for duplicate)
+|  +- (org.bouncycastle:bcjmail-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  +- (org.bouncycastle:bcpkix-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  +- (org.bouncycastle:bcprov-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  +- (ch.qos.logback:logback-core:jar:1.5.34:provided - version managed from 1.5.34; omitted for duplicate)
+|  +- (com.google.javascript:closure-compiler:jar:v20260602:provided - version managed from v20260602; omitted for duplicate)
+|  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  +- (org.apache.commons:commons-collections4:jar:4.5.0:provided - version managed from 4.5.0; omitted for duplicate)
+|  +- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.22.0; omitted for duplicate)
+|  +- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.20.0; omitted for duplicate)
+|  +- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.3.6; omitted for duplicate)
+|  +- (commons-net:commons-net:jar:3.13.0:provided - version managed from 3.13.0; omitted for duplicate)
+|  +- (org.apache.commons:commons-text:jar:1.15.0:provided - version managed from 1.15.0; omitted for duplicate)
+|  +- (org.apache.pdfbox:fontbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  +- (com.google.guava:guava:jar:33.6.0-jre:provided - version managed from 33.6.0-jre; omitted for duplicate)
+|  +- com.google.oauth-client:google-oauth-client:jar:1.39.0:provided (version managed from 1.39.0)
+|  |  +- com.google.http-client:google-http-client:jar:1.43.3:provided
+|  |  |  +- org.apache.httpcomponents:httpclient:jar:4.5.14:provided
+|  |  |  |  +- (org.apache.httpcomponents:httpcore:jar:4.4.16:provided - omitted for duplicate)
+|  |  |  |  +- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.2; omitted for duplicate)
+|  |  |  |  \- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.11; omitted for duplicate)
+|  |  |  +- org.apache.httpcomponents:httpcore:jar:4.4.16:provided
+|  |  |  +- com.google.code.findbugs:jsr305:jar:3.0.2:provided
+|  |  |  +- (com.google.errorprone:error_prone_annotations:jar:2.18.0:provided - omitted for conflict with 2.47.0)
+|  |  |  +- (com.google.guava:guava:jar:33.6.0-jre:provided - version managed from 30.1.1-android; omitted for duplicate)
+|  |  |  +- (com.google.j2objc:j2objc-annotations:jar:2.8:provided - omitted for conflict with 3.1)
+|  |  |  +- io.opencensus:opencensus-api:jar:0.31.1:provided
+|  |  |  |  \- io.grpc:grpc-context:jar:1.27.2:provided
+|  |  |  \- io.opencensus:opencensus-contrib-http-util:jar:0.31.1:provided
+|  |  |     +- (io.opencensus:opencensus-api:jar:0.31.1:provided - omitted for duplicate)
+|  |  |     \- (com.google.guava:guava:jar:33.6.0-jre:provided - version managed from 29.0-android; omitted for duplicate)
+|  |  +- com.google.http-client:google-http-client-gson:jar:1.43.3:provided
+|  |  |  +- (com.google.http-client:google-http-client:jar:1.43.3:provided - omitted for duplicate)
+|  |  |  \- com.google.code.gson:gson:jar:2.10.1:provided
+|  |  \- (com.google.guava:guava:jar:33.6.0-jre:provided - version managed from 31.1-android; omitted for duplicate)
+|  +- com.google.oauth-client:google-oauth-client-jetty:jar:1.39.0:provided (version managed from 1.39.0)
+|  |  +- com.google.oauth-client:google-oauth-client-java6:jar:1.39.0:provided
+|  |  |  +- (com.google.oauth-client:google-oauth-client:jar:1.39.0:provided - version managed from 1.39.0; omitted for duplicate)
+|  |  |  \- (com.google.http-client:google-http-client:jar:1.43.3:provided - omitted for duplicate)
+|  |  \- (com.google.http-client:google-http-client:jar:1.43.3:provided - omitted for duplicate)
+|  +- (com.itextpdf:itextpdf:jar:5.5.13.5:provided - version managed from 5.5.13.5; omitted for duplicate)
+|  +- (com.fasterxml.jackson.core:jackson-annotations:jar:2.22:provided - version managed from 2.22; omitted for duplicate)
+|  +- (com.github.jai-imageio:jai-imageio-core:jar:1.4.0:provided - version managed from 1.4.0; omitted for duplicate)
+|  +- (com.github.jai-imageio:jai-imageio-jpeg2000:jar:1.4.0:provided - version managed from 1.4.0; omitted for duplicate)
+|  +- (jakarta.activation:jakarta.activation-api:jar:2.1.4:provided - version managed from 2.1.4; omitted for duplicate)
+|  +- (org.eclipse.parsson:jakarta.json:jar:1.1.9:provided - version managed from 1.1.9; omitted for duplicate)
+|  +- (jakarta.json:jakarta.json-api:jar:2.1.3:provided - version managed from 2.1.3; omitted for duplicate)
+|  +- (jakarta.json.bind:jakarta.json.bind-api:jar:3.0.2:provided - version managed from 3.0.2; omitted for duplicate)
+|  +- org.eclipse.angus:jakarta.mail:jar:2.0.5:provided (version managed from 2.0.5)
+|  |  +- (jakarta.activation:jakarta.activation-api:jar:2.1.4:provided - version managed from 2.1.4; omitted for duplicate)
+|  |  \- (org.eclipse.angus:angus-activation:jar:2.0.3:provided - version managed from 2.0.3; omitted for duplicate)
+|  +- (jakarta.mail:jakarta.mail-api:jar:2.1.5:provided - version managed from 2.1.5; omitted for duplicate)
+|  +- (jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:jar:3.0.2:provided - version managed from 3.0.2; omitted for duplicate)
+|  +- (org.glassfish.web:jakarta.servlet.jsp.jstl:jar:3.0.1:provided - version managed from 3.0.1; omitted for duplicate)
+|  +- (jakarta.websocket:jakarta.websocket-client-api:jar:2.2.0:provided - version managed from 2.2.0; omitted for duplicate)
+|  +- (de.larsgrefer.sass:sass-embedded-host:jar:4.4.0:provided - version managed from 4.4.0; omitted for duplicate)
+|  +- (de.larsgrefer.sass:sass-embedded-bundled:jar:4.4.0:provided - version managed from 4.4.0; omitted for duplicate)
+|  +- (de.larsgrefer.sass:sass-embedded-protocol:jar:4.4.0:provided - version managed from 4.4.0; omitted for duplicate)
+|  +- (com.google.protobuf:protobuf-java:jar:4.35.0:provided - version managed from 4.35.0; omitted for duplicate)
+|  +- (org.jsoup:jsoup:jar:1.22.2:provided - version managed from 1.22.2; omitted for duplicate)
+|  +- (com.mysql:mysql-connector-j:jar:9.7.0:provided - version managed from 9.7.0; omitted for duplicate)
+|  +- (com.oracle.database.jdbc:ojdbc17:jar:23.26.2.0.0:provided - version managed from 23.26.2.0.0; omitted for duplicate)
+|  +- (org.apache.pdfbox:pdfbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  +- (org.apache.pdfbox:pdfbox-tools:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  +- (org.apache.poi:poi:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  +- (org.apache.poi:poi-ooxml:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  +- (org.apache.poi:poi-ooxml-schemas:jar:4.1.2:provided - version managed from 4.1.2; omitted for duplicate)
+|  +- (org.apache.pdfbox:preflight:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  +- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.18; omitted for duplicate)
+|  +- (org.apache.tika:tika-core:jar:3.3.1:provided - version managed from 3.3.1; omitted for duplicate)
+|  +- (org.apache.tika:tika-parsers-standard-package:jar:3.3.1:provided - version managed from 3.3.1; omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-catalina:jar:11.0.20:provided - version managed from 11.0.20; omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-catalina-ha:jar:11.0.20:provided - version managed from 11.0.20; omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-tribes:jar:11.0.20:provided - version managed from 11.0.20; omitted for duplicate)
+|  +- (org.apache.xmlbeans:xmlbeans:jar:5.3.0:provided - version managed from 5.3.0; omitted for duplicate)
+|  +- (org.apache.pdfbox:xmpbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  \- (org.eclipse:yasson:jar:3.0.4:provided - version managed from 3.0.4; omitted for duplicate)
++- org.bouncycastle:bcjmail-jdk18on:jar:1.84:provided (scope not updated to provided)
+|  \- (org.bouncycastle:bcpkix-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
++- org.bouncycastle:bcpkix-jdk18on:jar:1.84:provided (scope not updated to provided)
+|  \- org.bouncycastle:bcutil-jdk18on:jar:1.84:provided
+|     \- (org.bouncycastle:bcprov-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
++- org.bouncycastle:bcprov-jdk18on:jar:1.84:provided (scope not updated to provided)
++- ch.qos.logback:logback-core:jar:1.5.34:provided (scope not updated to provided)
++- com.google.javascript:closure-compiler:jar:v20260602:provided (scope not updated to provided)
++- commons-codec:commons-codec:jar:1.22.0:provided (scope not updated to provided)
++- org.apache.commons:commons-collections4:jar:4.5.0:provided (scope not updated to provided)
++- commons-io:commons-io:jar:2.22.0:provided (scope not updated to provided)
++- org.apache.commons:commons-lang3:jar:3.20.0:provided (scope not updated to provided)
++- commons-logging:commons-logging:jar:1.3.6:provided (scope not updated to provided)
++- commons-net:commons-net:jar:3.13.0:provided (scope not updated to provided)
+|  \- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.21.0; omitted for duplicate)
++- org.apache.commons:commons-text:jar:1.15.0:provided (scope not updated to provided)
+|  \- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.20.0; omitted for duplicate)
++- org.apache.pdfbox:fontbox:jar:3.0.7:provided (scope not updated to provided)
+|  +- org.apache.pdfbox:pdfbox-io:jar:3.0.7:provided
+|  |  \- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.3.5; omitted for duplicate)
+|  \- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.3.5; omitted for duplicate)
++- com.google.guava:guava:jar:33.6.0-jre:provided (scope not updated to provided)
+|  +- com.google.guava:failureaccess:jar:1.0.3:provided
+|  +- com.google.guava:listenablefuture:jar:9999.0-empty-to-avoid-conflict-with-guava:provided
+|  +- org.jspecify:jspecify:jar:1.0.0:provided
+|  +- com.google.errorprone:error_prone_annotations:jar:2.47.0:provided
+|  \- com.google.j2objc:j2objc-annotations:jar:3.1:provided
++- com.itextpdf:itextpdf:jar:5.5.13.5:provided (scope not updated to provided)
++- com.fasterxml.jackson.core:jackson-annotations:jar:2.22:provided (scope not updated to provided)
++- com.github.jai-imageio:jai-imageio-core:jar:1.4.0:provided (scope not updated to provided)
++- com.github.jai-imageio:jai-imageio-jpeg2000:jar:1.4.0:provided (scope not updated to provided)
+|  \- (com.github.jai-imageio:jai-imageio-core:jar:1.4.0:provided - version managed from 1.4.0; omitted for duplicate)
++- jakarta.activation:jakarta.activation-api:jar:2.1.4:provided (scope not updated to provided)
++- org.eclipse.parsson:jakarta.json:jar:1.1.9:provided (scope not updated to provided)
++- jakarta.json:jakarta.json-api:jar:2.1.3:provided (scope not updated to provided)
++- jakarta.json.bind:jakarta.json.bind-api:jar:3.0.2:provided (scope not updated to provided)
++- jakarta.mail:jakarta.mail-api:jar:2.1.5:provided (scope not updated to provided)
+|  \- (jakarta.activation:jakarta.activation-api:jar:2.1.4:provided - version managed from 2.1.4; omitted for duplicate)
++- jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:jar:3.0.2:provided (scope not updated to provided)
+|  +- jakarta.servlet:jakarta.servlet-api:jar:6.0.0:provided
+|  \- jakarta.el:jakarta.el-api:jar:5.0.0:provided
++- org.glassfish.web:jakarta.servlet.jsp.jstl:jar:3.0.1:provided (scope not updated to provided)
++- jakarta.websocket:jakarta.websocket-api:jar:2.2.0:provided
++- jakarta.websocket:jakarta.websocket-client-api:jar:2.2.0:provided (scope not updated to provided)
++- de.larsgrefer.sass:sass-embedded-host:jar:4.4.0:provided (scope not updated to provided)
+|  +- (de.larsgrefer.sass:sass-embedded-protocol:jar:4.4.0:provided - version managed from 4.4.0; omitted for duplicate)
+|  +- (de.larsgrefer.sass:sass-embedded-bundled:jar:4.4.0:provided - version managed from 4.4.0; omitted for duplicate)
+|  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 1.7.36; omitted for duplicate)
++- de.larsgrefer.sass:sass-embedded-bundled:jar:4.4.0:provided (scope not updated to provided)
+|  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 1.7.36; omitted for duplicate)
++- de.larsgrefer.sass:sass-embedded-protocol:jar:4.4.0:provided (scope not updated to provided)
+|  \- (com.google.protobuf:protobuf-java:jar:4.35.0:provided - version managed from 4.33.0; omitted for duplicate)
++- com.google.protobuf:protobuf-java:jar:4.35.0:provided (scope not updated to provided)
++- org.jsoup:jsoup:jar:1.22.2:provided (scope not updated to provided)
++- com.mysql:mysql-connector-j:jar:9.7.0:provided (scope not updated to provided)
+|  \- (com.google.protobuf:protobuf-java:jar:4.35.0:provided - version managed from 4.31.1; omitted for duplicate)
++- com.oracle.database.jdbc:ojdbc17:jar:23.26.2.0.0:provided (scope not updated to provided)
++- org.apache.pdfbox:pdfbox:jar:3.0.7:provided (scope not updated to provided)
+|  +- (org.apache.pdfbox:pdfbox-io:jar:3.0.7:provided - omitted for duplicate)
+|  +- (org.apache.pdfbox:fontbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  \- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.3.5; omitted for duplicate)
++- org.apache.pdfbox:pdfbox-tools:jar:3.0.7:provided (scope not updated to provided)
+|  +- org.apache.pdfbox:pdfbox-debugger:jar:3.0.7:provided
+|  |  +- (org.apache.pdfbox:pdfbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  |  +- (info.picocli:picocli:jar:4.7.7:provided - omitted for duplicate)
+|  |  \- (org.bouncycastle:bcpkix-jdk18on:jar:1.84:provided - version managed from 1.83; omitted for duplicate)
+|  +- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.21.0; omitted for duplicate)
+|  \- info.picocli:picocli:jar:4.7.7:provided
++- org.apache.poi:poi:jar:5.5.1:provided (scope not updated to provided)
+|  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.20.0; omitted for duplicate)
+|  +- (org.apache.commons:commons-collections4:jar:4.5.0:provided - version managed from 4.5.0; omitted for duplicate)
+|  +- org.apache.commons:commons-math3:jar:3.6.1:provided
+|  +- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.21.0; omitted for duplicate)
+|  +- com.zaxxer:SparseBitSet:jar:1.3:provided
+|  \- org.apache.logging.log4j:log4j-api:jar:2.24.3:provided
++- org.apache.poi:poi-ooxml:jar:5.5.1:provided (scope not updated to provided)
+|  +- (org.apache.poi:poi:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  +- org.apache.poi:poi-ooxml-lite:jar:5.5.1:provided (version managed from 5.5.1)
+|  |  \- (org.apache.xmlbeans:xmlbeans:jar:5.3.0:provided - version managed from 5.3.0; omitted for duplicate)
+|  +- (org.apache.xmlbeans:xmlbeans:jar:5.3.0:provided - version managed from 5.3.0; omitted for duplicate)
+|  +- org.apache.commons:commons-compress:jar:1.28.0:provided
+|  |  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.19.0; omitted for duplicate)
+|  |  +- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.20.0; omitted for duplicate)
+|  |  \- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.18.0; omitted for duplicate)
+|  +- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.21.0; omitted for duplicate)
+|  +- com.github.virtuald:curvesapi:jar:1.08:provided
+|  +- (org.apache.logging.log4j:log4j-api:jar:2.24.3:provided - omitted for duplicate)
+|  \- (org.apache.commons:commons-collections4:jar:4.5.0:provided - version managed from 4.5.0; omitted for duplicate)
++- org.apache.poi:poi-ooxml-schemas:jar:4.1.2:provided (scope not updated to provided)
+|  \- (org.apache.xmlbeans:xmlbeans:jar:5.3.0:provided - version managed from 3.1.0; omitted for duplicate)
++- org.apache.pdfbox:preflight:jar:3.0.7:provided (scope not updated to provided)
+|  +- (org.apache.pdfbox:pdfbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  \- (org.apache.pdfbox:xmpbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
++- org.slf4j:slf4j-api:jar:2.0.18:provided (scope not updated to provided)
++- org.apache.tika:tika-core:jar:3.3.1:provided (scope not updated to provided)
+|  +- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.18; omitted for duplicate)
+|  \- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.22.0; omitted for duplicate)
++- org.apache.tika:tika-parsers-standard-package:jar:3.3.1:provided (scope not updated to provided)
+|  +- org.apache.tika:tika-parser-apple-module:jar:3.3.1:provided
+|  |  +- org.apache.tika:tika-parser-zip-commons:jar:3.3.1:provided
+|  |  |  \- (org.apache.commons:commons-compress:jar:1.28.0:provided - omitted for duplicate)
+|  |  \- com.googlecode.plist:dd-plist:jar:1.29:provided
+|  +- org.apache.tika:tika-parser-audiovideo-module:jar:3.3.1:provided
+|  |  \- com.drewnoakes:metadata-extractor:jar:2.20.0:provided
+|  |     \- com.adobe.xmp:xmpcore:jar:6.1.11:provided
+|  +- org.apache.tika:tika-parser-cad-module:jar:3.3.1:provided
+|  |  +- (org.apache.tika:tika-parser-microsoft-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- com.fasterxml.jackson.core:jackson-core:jar:2.21.3:provided
+|  |  \- com.fasterxml.jackson.core:jackson-databind:jar:2.21.3:provided
+|  |     +- (com.fasterxml.jackson.core:jackson-annotations:jar:2.22:provided - version managed from 2.21; omitted for duplicate)
+|  |     \- (com.fasterxml.jackson.core:jackson-core:jar:2.21.3:provided - omitted for duplicate)
+|  +- org.apache.tika:tika-parser-code-module:jar:3.3.1:provided
+|  |  +- (org.apache.tika:tika-parser-text-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- org.codelibs:jhighlight:jar:1.1.1:provided
+|  |  |  \- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.19.0; omitted for duplicate)
+|  |  +- (org.jsoup:jsoup:jar:1.22.2:provided - version managed from 1.22.2; omitted for duplicate)
+|  |  +- org.ow2.asm:asm:jar:9.10:provided
+|  |  +- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.20.0; omitted for duplicate)
+|  |  +- com.epam:parso:jar:2.0.14:provided
+|  |  |  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 1.7.5; omitted for duplicate)
+|  |  \- org.tallison:jmatio:jar:1.5:provided
+|  |     \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 1.7.25; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-crypto-module:jar:3.3.1:provided
+|  |  +- (org.bouncycastle:bcjmail-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  |  \- (org.bouncycastle:bcprov-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-digest-commons:jar:3.3.1:provided
+|  |  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  |  +- (org.bouncycastle:bcjmail-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  |  \- (org.bouncycastle:bcprov-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-font-module:jar:3.3.1:provided
+|  |  \- (org.apache.pdfbox:fontbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-html-module:jar:3.3.1:provided
+|  |  +- (org.jsoup:jsoup:jar:1.22.2:provided - version managed from 1.22.2; omitted for duplicate)
+|  |  \- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-image-module:jar:3.3.1:provided
+|  |  +- (com.drewnoakes:metadata-extractor:jar:2.20.0:provided - omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-xmp-commons:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (com.github.jai-imageio:jai-imageio-core:jar:1.4.0:provided - version managed from 1.4.0; omitted for duplicate)
+|  |  \- org.apache.pdfbox:jbig2-imageio:jar:3.0.5:provided
+|  +- org.apache.tika:tika-parser-mail-module:jar:3.3.1:provided
+|  |  +- org.apache.tika:tika-parser-mail-commons:jar:3.3.1:provided
+|  |  |  +- org.apache.james:apache-mime4j-core:jar:0.8.14:provided
+|  |  |  |  \- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.19.0; omitted for duplicate)
+|  |  |  \- org.apache.james:apache-mime4j-dom:jar:0.8.14:provided
+|  |  |     +- (org.apache.james:apache-mime4j-core:jar:0.8.14:provided - omitted for duplicate)
+|  |  |     \- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.19.0; omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-text-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  \- (org.apache.tika:tika-parser-html-module:jar:3.3.1:provided - omitted for duplicate)
+|  +- org.apache.tika:tika-parser-microsoft-module:jar:3.3.1:provided
+|  |  +- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.18; omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-html-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-text-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-xml-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-mail-commons:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- com.pff:java-libpst:jar:0.9.3:provided
+|  |  +- (org.apache.tika:tika-parser-zip-commons:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  |  +- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.20.0; omitted for duplicate)
+|  |  +- (org.apache.poi:poi:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  |  +- org.apache.poi:poi-scratchpad:jar:5.5.1:provided
+|  |  |  +- (org.apache.poi:poi:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  |  |  +- (org.apache.logging.log4j:log4j-api:jar:2.24.3:provided - omitted for duplicate)
+|  |  |  +- (org.apache.commons:commons-math3:jar:3.6.1:provided - omitted for duplicate)
+|  |  |  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.20.0; omitted for duplicate)
+|  |  |  \- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.21.0; omitted for duplicate)
+|  |  +- (org.apache.poi:poi-ooxml:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  |  +- org.apache.poi:poi-ooxml-full:jar:5.5.1:provided (version managed from 5.5.1)
+|  |  |  \- (org.apache.xmlbeans:xmlbeans:jar:5.3.0:provided - version managed from 5.3.0; omitted for duplicate)
+|  |  +- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.3.6; omitted for duplicate)
+|  |  +- com.healthmarketscience.jackcess:jackcess:jar:4.0.10:provided
+|  |  |  +- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.18.0; omitted for duplicate)
+|  |  |  \- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.2; omitted for duplicate)
+|  |  +- com.healthmarketscience.jackcess:jackcess-encrypt:jar:4.0.3:provided
+|  |  +- (org.bouncycastle:bcjmail-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  |  \- (org.bouncycastle:bcprov-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  +- org.slf4j:jcl-over-slf4j:jar:2.0.18:provided
+|  |  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.18; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-miscoffice-module:jar:3.3.1:provided
+|  |  +- (org.apache.tika:tika-parser-zip-commons:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-text-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.tika:tika-parser-xml-module:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.20.0; omitted for duplicate)
+|  |  +- (org.apache.commons:commons-collections4:jar:4.5.0:provided - version managed from 4.5.0; omitted for duplicate)
+|  |  +- (org.apache.poi:poi:jar:5.5.1:provided - version managed from 5.5.1; omitted for duplicate)
+|  |  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  |  +- org.glassfish.jaxb:jaxb-runtime:jar:4.0.8:provided
+|  |  |  \- org.glassfish.jaxb:jaxb-core:jar:4.0.8:provided
+|  |  |     +- jakarta.xml.bind:jakarta.xml.bind-api:jar:4.0.5:provided
+|  |  |     |  \- (jakarta.activation:jakarta.activation-api:jar:2.1.4:provided - version managed from 2.1.4; omitted for duplicate)
+|  |  |     +- (jakarta.activation:jakarta.activation-api:jar:2.1.4:provided - version managed from 2.1.4; omitted for duplicate)
+|  |  |     +- (org.eclipse.angus:angus-activation:jar:2.0.3:provided - version managed from 2.0.3; omitted for duplicate)
+|  |  |     +- org.glassfish.jaxb:txw2:jar:4.0.8:provided
+|  |  |     \- com.sun.istack:istack-commons-runtime:jar:4.1.2:provided
+|  |  \- (org.apache.tika:tika-parser-xmp-commons:jar:3.3.1:provided - omitted for duplicate)
+|  +- org.apache.tika:tika-parser-news-module:jar:3.3.1:provided
+|  |  +- com.rometools:rome:jar:2.1.0:provided
+|  |  |  +- com.rometools:rome-utils:jar:2.1.0:provided
+|  |  |  |  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.6; omitted for duplicate)
+|  |  |  +- org.jdom:jdom2:jar:2.0.6.1:provided
+|  |  |  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.6; omitted for duplicate)
+|  |  \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.18; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-ocr-module:jar:3.3.1:provided
+|  |  +- (org.apache.commons:commons-lang3:jar:3.20.0:provided - version managed from 3.20.0; omitted for duplicate)
+|  |  \- org.apache.commons:commons-exec:jar:1.6.0:provided
+|  +- org.apache.tika:tika-parser-pdf-module:jar:3.3.1:provided
+|  |  +- (org.apache.tika:tika-parser-xmp-commons:jar:3.3.1:provided - omitted for duplicate)
+|  |  +- (org.apache.pdfbox:pdfbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  |  +- (org.apache.pdfbox:pdfbox-tools:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  |  +- org.apache.pdfbox:jempbox:jar:1.8.17:provided
+|  |  +- (org.bouncycastle:bcjmail-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  |  +- (org.bouncycastle:bcprov-jdk18on:jar:1.84:provided - version managed from 1.84; omitted for duplicate)
+|  |  \- (org.glassfish.jaxb:jaxb-runtime:jar:4.0.8:provided - omitted for duplicate)
+|  +- org.apache.tika:tika-parser-pkg-module:jar:3.3.1:provided
+|  |  +- org.tukaani:xz:jar:1.12:provided
+|  |  +- org.brotli:dec:jar:0.1.2:provided
+|  |  +- (org.apache.tika:tika-parser-zip-commons:jar:3.3.1:provided - omitted for duplicate)
+|  |  \- com.github.junrar:junrar:jar:7.6.0:provided
+|  |     \- (org.slf4j:slf4j-api:jar:2.0.18:provided - version managed from 2.0.17; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-text-module:jar:3.3.1:provided
+|  |  +- com.github.albfernandez:juniversalchardet:jar:2.5.0:provided
+|  |  +- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  |  \- org.apache.commons:commons-csv:jar:1.14.1:provided
+|  |     +- (commons-io:commons-io:jar:2.22.0:provided - version managed from 2.20.0; omitted for duplicate)
+|  |     \- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.19.0; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-webarchive-module:jar:3.3.1:provided
+|  |  +- org.netpreserve:jwarc:jar:0.36.0:provided
+|  |  \- (org.apache.commons:commons-compress:jar:1.28.0:provided - omitted for duplicate)
+|  +- org.apache.tika:tika-parser-xml-module:jar:3.3.1:provided
+|  |  \- (commons-codec:commons-codec:jar:1.22.0:provided - version managed from 1.22.0; omitted for duplicate)
+|  +- org.apache.tika:tika-parser-xmp-commons:jar:3.3.1:provided
+|  |  +- (org.apache.pdfbox:jempbox:jar:1.8.17:provided - omitted for duplicate)
+|  |  \- (org.apache.pdfbox:xmpbox:jar:3.0.7:provided - version managed from 3.0.7; omitted for duplicate)
+|  +- org.gagravarr:vorbis-java-tika:jar:0.8:provided
+|  \- org.gagravarr:vorbis-java-core:jar:0.8:provided
++- org.apache.tomcat:tomcat-catalina:jar:11.0.20:provided (scope not updated to provided)
+|  +- org.apache.tomcat:tomcat-servlet-api:jar:11.0.20:provided
+|  +- org.apache.tomcat:tomcat-jsp-api:jar:11.0.20:provided
+|  |  +- org.apache.tomcat:tomcat-el-api:jar:11.0.20:provided
+|  |  \- (org.apache.tomcat:tomcat-servlet-api:jar:11.0.20:provided - omitted for duplicate)
+|  +- org.apache.tomcat:tomcat-juli:jar:11.0.20:provided
+|  +- org.apache.tomcat:tomcat-annotations-api:jar:11.0.20:provided
+|  +- org.apache.tomcat:tomcat-api:jar:11.0.20:provided
+|  |  \- (org.apache.tomcat:tomcat-servlet-api:jar:11.0.20:provided - omitted for duplicate)
+|  +- org.apache.tomcat:tomcat-jni:jar:11.0.20:provided
+|  +- org.apache.tomcat:tomcat-coyote:jar:11.0.20:provided
+|  |  +- (org.apache.tomcat:tomcat-servlet-api:jar:11.0.20:provided - omitted for duplicate)
+|  |  +- (org.apache.tomcat:tomcat-jni:jar:11.0.20:provided - omitted for duplicate)
+|  |  +- (org.apache.tomcat:tomcat-juli:jar:11.0.20:provided - omitted for duplicate)
+|  |  \- (org.apache.tomcat:tomcat-util:jar:11.0.20:provided - omitted for duplicate)
+|  +- org.apache.tomcat:tomcat-util:jar:11.0.20:provided
+|  |  \- (org.apache.tomcat:tomcat-juli:jar:11.0.20:provided - omitted for duplicate)
+|  +- org.apache.tomcat:tomcat-util-scan:jar:11.0.20:provided
+|  |  +- (org.apache.tomcat:tomcat-util:jar:11.0.20:provided - omitted for duplicate)
+|  |  +- (org.apache.tomcat:tomcat-juli:jar:11.0.20:provided - omitted for duplicate)
+|  |  \- (org.apache.tomcat:tomcat-api:jar:11.0.20:provided - omitted for duplicate)
+|  \- org.apache.tomcat:tomcat-jaspic-api:jar:11.0.20:provided
++- org.apache.tomcat:tomcat-catalina-ha:jar:11.0.20:provided (scope not updated to provided)
+|  +- (org.apache.tomcat:tomcat-coyote:jar:11.0.20:provided - omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-servlet-api:jar:11.0.20:provided - omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-juli:jar:11.0.20:provided - omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-tribes:jar:11.0.20:provided - version managed from 11.0.20; omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-catalina:jar:11.0.20:provided - version managed from 11.0.20; omitted for duplicate)
+|  +- (org.apache.tomcat:tomcat-util:jar:11.0.20:provided - omitted for duplicate)
+|  \- (org.apache.tomcat:tomcat-util-scan:jar:11.0.20:provided - omitted for duplicate)
++- org.apache.tomcat:tomcat-tribes:jar:11.0.20:provided (scope not updated to provided)
+|  \- (org.apache.tomcat:tomcat-juli:jar:11.0.20:provided - omitted for duplicate)
++- org.apache.xmlbeans:xmlbeans:jar:5.3.0:provided (scope not updated to provided)
+|  \- (org.apache.logging.log4j:log4j-api:jar:2.24.2:provided - omitted for conflict with 2.24.3)
++- org.apache.pdfbox:xmpbox:jar:3.0.7:provided (scope not updated to provided)
+|  \- (commons-logging:commons-logging:jar:1.3.6:provided - version managed from 1.3.5; omitted for duplicate)
++- org.eclipse:yasson:jar:3.0.4:provided (scope not updated to provided)
+|  +- (jakarta.json.bind:jakarta.json.bind-api:jar:3.0.2:provided - version managed from 3.0.1; omitted for duplicate)
+|  +- (jakarta.json:jakarta.json-api:jar:2.1.3:provided - version managed from 2.1.3; omitted for duplicate)
+|  \- org.eclipse.parsson:parsson:jar:1.1.7:provided
+|     \- (jakarta.json:jakarta.json-api:jar:2.1.3:provided - version managed from 2.1.3; omitted for duplicate)
++- org.junit.jupiter:junit-jupiter-api:jar:6.1.0:test
+|  +- org.opentest4j:opentest4j:jar:1.3.0:test
+|  +- org.junit.platform:junit-platform-commons:jar:6.1.0:test
+|  |  +- (org.apiguardian:apiguardian-api:jar:1.1.2:test - omitted for duplicate)
+|  |  \- (org.jspecify:jspecify:jar:1.0.0:test - omitted for duplicate)
+|  +- org.apiguardian:apiguardian-api:jar:1.1.2:test
+|  \- (org.jspecify:jspecify:jar:1.0.0:test - omitted for duplicate)
+\- org.junit.jupiter:junit-jupiter-engine:jar:6.1.0:test
+   +- org.junit.platform:junit-platform-engine:jar:6.1.0:test
+   |  +- (org.opentest4j:opentest4j:jar:1.3.0:test - omitted for duplicate)
+   |  +- (org.junit.platform:junit-platform-commons:jar:6.1.0:test - omitted for duplicate)
+   |  +- (org.apiguardian:apiguardian-api:jar:1.1.2:test - omitted for duplicate)
+   |  \- (org.jspecify:jspecify:jar:1.0.0:test - omitted for duplicate)
+   +- (org.junit.jupiter:junit-jupiter-api:jar:6.1.0:test - version managed from 6.1.0; scope managed from compile; omitted for duplicate)
+   +- (org.apiguardian:apiguardian-api:jar:1.1.2:test - omitted for duplicate)
+   \- (org.jspecify:jspecify:jar:1.0.0:test - omitted for duplicate)

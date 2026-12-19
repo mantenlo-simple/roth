@@ -1,0 +1,1 @@
+com.roth:roth-deployment-package:pom:7.0.6

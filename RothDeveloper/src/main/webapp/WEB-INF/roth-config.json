@@ -3,6 +3,8 @@
 		{ 
 			"roleName": "Developer",
 			"description": "Developer",
+			"createdBy": "admin@default",
+			"createdDts": "2010-10-12T00:00:00",
 			"updatedBy": "admin@default",
 			"updatedDts": "2010-10-12T00:00:00"
 		}
@@ -12,6 +14,8 @@
 			"portletName": "Developer",
 			"portletUri": "/RothDeveloper/Developer",
 			"description": "Database Tool",
+			"createdBy": "admin@default",
+			"createdDts": "2010-10-12T00:00:00",
 			"updatedBy": "admin@default",
 			"updatedDts": "2010-10-12T00:00:00",
 			"roles": [ "SystemAdmin", "Developer" ]
@@ -22,6 +26,8 @@
 			"bookName": "Roth Home",
 			"bookTitle": "Roth Home",
 			"description": "Roth Home Page",
+			"createdBy": "admin@default",
+			"createdDts": "2010-10-12T00:00:00",
 			"updatedBy": "admin@default",
 			"updatedDts": "2010-10-12T00:00:00"
 		},
@@ -31,6 +37,8 @@
 			"description": "Roth Admin Menu",
 			"parentName": "Roth Home",
 			"sequence": 1,
+			"createdBy": "admin@default",
+			"createdDts": "2010-10-12T00:00:00",
 			"updatedBy": "admin@default",
 			"updatedDts": "2010-10-12T00:00:00"
 		}
@@ -41,6 +49,8 @@
 			"portletName": "Developer",
 			"pageTitle": "Database Tool",
 			"sequence": 2,
+			"createdBy": "admin@default",
+			"createdDts": "2010-10-12T00:00:00",
 			"updatedBy": "admin@default",
 			"updatedDts": "2010-10-12T00:00:00"
 		}

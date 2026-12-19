@@ -22,64 +22,79 @@ limitations under the License.
 
 <r:jspSecurity rolesAllowed="Authenticated"/>
 
-<style type="text/css">
+<r:style>
 	<jsp:include page="../configuration/user/_user.css"/>
-</style>
-
-<r:wrap type="input" style="font-weight: bold; padding: 8px;">${requestScope.userFullName}</r:wrap>
-<r:break height="8"/>
-<r:form action="/Profile/save" method="AJAX" onAjax="Roth.ajax.messageCallback(request, function() { Roth.getDialog('editProfile').hide(); })">
-    <r:hidden dataSource="requestScope.profile.userid"/>
-    <r:hidden dataSource="requestScope.profile.domainId"/>
-    <r:hidden dataSource="requestScope.profile.updatedBy"/>
-    <r:hidden dataSource="requestScope.profile.updatedDts"/>
-    <r:hidden dataSource="requestScope.profile.userImage"/>
-    
-    <%--
-    <div class="user-profile-grid">
-		<div>
+	
+	.avatar {
+		border: 1px solid #999;
+		border-radius: 5px;
+		padding: 6px;
+		
+		img {
+			width: 90px;
+		}
+		
+		div {
+			display: none;
+			position: absolute;
+		}
+		
+		&:hover {
+			div {
+				display: block;
+				cursor: pointer;
+			}
+		}
+		
+		.browse {
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: #fff3;
+			z-index: 1;
+			text-align: center;
+			padding-top: calc(50% - 1em);
+			color: white;
+			text-shadow: 0 0 5px black;
+			user-select: none;
 			
-		    <r:textArea id="profileAddress" label="Address" dataSource="requestScope.profile.address" width="${rf:mobile(pageContext) ? '100%' : '357px'}" style="height: 4em; resize: none;"/>
-		    
-		    <r:break/>
-		    
-		    <r:textBox label="City" dataSource="requestScope.profile.city" width="${rf:mobile(pageContext) ? '100%' : '106px'}"/>
-		    <c:if test="${rf:mobile(pageContext)}">
-				<r:break/>
-			</c:if>
-		    <r:textBox label="State" dataSource="requestScope.profile.state" width="${rf:mobile(pageContext) ? '100%' : '48px'}" maxLength="2"/>
-		    <c:if test="${rf:mobile(pageContext)}">
-				<r:break/>
-			</c:if>
-		    <r:textBox label="Country" dataSource="requestScope.profile.country" width="${rf:mobile(pageContext) ? '100%' : '64px'}" maxLength="3"/>
-		    <c:if test="${rf:mobile(pageContext)}">
-				<r:break/>
-			</c:if>
-		    <r:textBox label="Postal Code" dataSource="requestScope.profile.postalCode" width="${rf:mobile(pageContext) ? '100%' : '106px'}"/>
-		    
-		    <r:break/>
-		    
-		    <r:textBox label="Home Email" dataSource="requestScope.profile.emailHome" width="${rf:mobile(pageContext) ? '100%' : '356px'}"/>
-		    
-		    <r:break/>
-		     --%>
+			&:active {
+				background: #fff5;
+			}
+		}
+
+	}
+</r:style>
+
+<div style="position: absolute; left: 128px; top: -24px;">[ ${requestScope.userFullName} ]</div>
+<r:break height="8"/>
+<r:form action="/Profile/save" method="AJAX" onAjax="Roth.ajax.messageCallback(request, function() { _$('avatarImage').src = _$('avatarImg').src; Roth.getDialog('editProfile').hide(); }, null, null, 3000);">
+    <r:hidden dataSource="requestScope.profile.userId"/>
+    <r:hidden id="userImage" dataSource="requestScope.profile.userImage"/>
+    
+    <div style="display: grid; grid-template-columns: fit-content(0) fit-content(0); grid-gap: 8px;">
+    	<div>
 		    <r:textBox label="Email" dataSource="requestScope.profile.emailWork" placeholder="example@domain.com" width="${rf:mobile(pageContext) ? '100%' : '319px'}"/>
 		    <r:break/>
 		    <r:textBox label="Work Phone" dataSource="requestScope.profile.phoneWork" placeholder="000-000-0000" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
 		    <r:textBox label="Cell Phone" dataSource="requestScope.profile.phoneCell" placeholder="000-000-0000" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-		    <%--
+		    <r:break/>
+		    <r:textBox label="Alias" subLabel="alternate login id" dataSource="requestScope.profile.alias" width="${rf:mobile(pageContext) ? '100%' : '11em'}"
+		               title="The alias must be completely unique in the system.  It is an alternate username to use when logging in."/>
+		    <r:textBox label="Nickname" subLabel="alternate name" dataSource="requestScope.profile.nickname" width="${rf:mobile(pageContext) ? '100%' : '11em'}"
+		               title="A nickname that will be used in place of the user's first name, if set."/>
 		</div>
 		<div>
-		    <r:textBox label="Home Phone" dataSource="requestScope.profile.phoneHome" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-		    <r:break/>
-		    <r:textBox label="Work Phone" dataSource="requestScope.profile.phoneWork" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-		    <r:break/>
-		    <r:textBox label="Cell" dataSource="requestScope.profile.phoneCell" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
-		    <r:break/>
-		    <r:textBox label="Fax" dataSource="requestScope.profile.phoneFax" width="${rf:mobile(pageContext) ? '100%' : '11em'}"/>
+			<r:wrap label="Avatar">
+				<div class="avatar">
+					<img id="avatarImg" width="90px" src="/Roth/${rf:nvl(requestScope.profile.userImage, '0000.png')}">
+					<div class="browse" onclick="Avatar.change();">Change<br/>Avatar</div>
+				</div>
+			</r:wrap>
 		</div>
-	</div> --%>
-    
+	</div>
+	
     <r:break height="8"/>
     
     <r:button type="save" formSubmit="true" onClick="Roth.getDialog('wait').wait('${rf:valuex(pageContext, 'com/jp/html/resource/common', 'pleaseWaitMessage')}');"/>
@@ -89,7 +104,7 @@ limitations under the License.
         <r:wrap> &nbsp; &nbsp; </r:wrap>
         <r:button caption="Password Reset" iconName="key"
                   title="Configure password reset information." 
-                  onClick="Roth.execDialog('resetInfo', contextRoot + '/Profile/getResetInfo', null, 'Password Reset Info', 'key', 'pin')"/>
+                  onClick="Roth.execDialog('resetInfo', portalRoot + '/Profile/getResetInfo', null, 'Password Reset Info', 'key', 'pin')"/>
     </c:if>
 </r:form>
 <r:break/>

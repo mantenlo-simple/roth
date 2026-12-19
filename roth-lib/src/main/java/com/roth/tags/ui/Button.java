@@ -25,7 +25,7 @@ import com.roth.tags.ui.util.OptionTag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.jsp.JspException;
 
-public class Button extends ActionTag implements OptionTag {
+public class Button extends NewTagBase implements OptionTag {
 	private static final long serialVersionUID = 1621185449973978731L;
 
 	/*
@@ -47,13 +47,6 @@ public class Button extends ActionTag implements OptionTag {
 			</span>
 		</a>
 		""";
-	
-	@Override
-	public String[][] getAttributes() { return ATTRIBUTES; }
-	@Override
-	public String[] getEntities() { return ENTITIES; }
-	@Override
-	public String getTemplate() { return TEMPLATE; }
 	
 	/*
 	 * Attribute names with underscores indicate the name for getValue, but only 
@@ -124,7 +117,7 @@ public class Button extends ActionTag implements OptionTag {
 		String caption = getTypedValue("caption");
 		String imageName = getTypedValue("iconName");
 		String image = imageName == null ? null : 
-			           imageName.contains(",") ? Icon.getStackedIcon(imageName.split(",")) : 
+			        //   imageName.contains(",") ? Icon.getStackedIcon(imageName.split(",")) : 
 			           Icon.getIcon(imageName);
 		String title = getTypedValue("title");
 		//return getButton(type, getId(), href, onclick, caption, image, title, getHTMLAttributes());

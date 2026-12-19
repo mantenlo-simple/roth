@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -87,7 +88,7 @@ public class CsvTest {
 			record.putDateTime(LocalDateTime.of(2019, 12, 31, 14, 32, 41));
 			record.putFloat(0.258f);
 			output.write(record);
-			String result = new String(bytes.toByteArray());
+			String result = bytes.toString(StandardCharsets.UTF_8.name());
 			String check = Data.readTextFile(this.getClass(), filename);
 			assertEquals(result, check);
 		} catch (IOException e) {

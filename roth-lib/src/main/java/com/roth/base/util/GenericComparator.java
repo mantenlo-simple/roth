@@ -61,7 +61,7 @@ public class GenericComparator extends AbstractSortComparator {
 			b = invokeMethod(arg1, method, null);
 		} 
 		catch (Exception e) {
-			Log.logError("--> RothLib Error: GenericComparator unable to invoke method \"" + method + "\" in class \"" + arg0.getClass().getSimpleName() + "\".", "<unavailable>", e);
+			Log.logError("--> RothLib Error: GenericComparator unable to invoke method \"" + method + "\" in class \"" + arg0.getClass().getSimpleName() + "\".", null, e);
 		}
 		
 		int result = 0;

@@ -25,6 +25,7 @@ limitations under the License.
     <r:dataGrid id="contentTable" dataSource="requestScope.bookContents"
                 containerId="bookcontent" 
                 height="250" rowSelect="true">
+        <r:column caption="" dataSource="pageId" width="40" key="true" visible="false"/>
         <r:column caption="" dataSource="bookId" width="40" key="true" visible="false"/>
         <r:column caption="" dataSource="name" width="40" key="true" visible="false"/>
         <r:column caption="" dataSource="tableId" width="40" key="true" visible="false"/>

@@ -16,55 +16,35 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
+import java.sql.SQLException;
 
-import com.roth.jdbc.util.TableUtil;
 import com.roth.jdbc.annotation.JdbcTable;
 import com.roth.jdbc.model.StateBean;
-
-import java.sql.SQLException;
-import java.time.LocalDateTime;
+import com.roth.jdbc.util.TableUtil;
 
 @JdbcTable(name = "page_property",
-           primaryKeyColumns = {"book_id", "portlet_id", "property_name"})
-public class PageProperty implements Serializable, StateBean {
+           primaryKeyColumns = {"page_property_id"})
+public class PageProperty extends AbstractProperty implements Serializable, StateBean {
     private static final long serialVersionUID = 1L;
 
-    private Long bookId;
-    private Long portletId;
-    private String propertyName;
-    private String propertyValue;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
+    private Long pagePropertyId;
+    private Long pageId;
 
-    public Long getBookId() { return bookId; }
-    public void setBookId(Long bookId) { this.bookId = bookId; }
-    
-    public Long getPortletId() { return portletId; }
-    public void setPortletId(Long portletId) { this.portletId = portletId; }
-
-    public String getPropertyName() { return propertyName; }
-    public void setPropertyName(String propertyName) { this.propertyName = propertyName; }
-
-    public String getPropertyValue() { return propertyValue; }
-    public void setPropertyValue(String propertyValue) { this.propertyValue = propertyValue; }
-
-    public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
-    public static PageProperty getPageProperty(Long bookId, Long portletId, String propertyName) throws SQLException {
+    public Long getPagePropertyId() { return pagePropertyId; }
+	public void setPagePropertyId(Long pagePropertyId) { this.pagePropertyId = pagePropertyId; }
+	
+	public Long getPageId() { return pageId; }
+	public void setPageId(Long pageId) { this.pageId = pageId; }
+	
+	public static PageProperty getPageProperty(Long pageId, String propertyName) throws SQLException {
     	TableUtil t = new TableUtil("roth");
-    	String filter = "book_id = {1} AND portlet_id = {2} AND property_name = {3}";
-    	filter = t.applyParameters(filter, bookId, portletId, propertyName);
+    	String filter = "page_id = {1} AND property_name = {2}";
+    	filter = t.applyParameters(filter, pageId, propertyName);
     	PageProperty p = t.get(PageProperty.class, filter);
     	if (p == null) {
     		p = new PageProperty();
-    		p.setBookId(bookId);
-    		p.setPortletId(portletId);
+    		p.setPageId(pageId);
     		p.setPropertyName(propertyName);
-    		p.setUpdatedBy("");
     	}
     	return p;
     }
@@ -81,8 +61,8 @@ public class PageProperty implements Serializable, StateBean {
     
     @Override
     public boolean isNew() { 
-    	boolean result = updatedDts == null; 
-    	updatedDts = LocalDateTime.now(); 
+    	boolean result = pagePropertyId == null; 
+    	setAudit(result); 
     	return result; 
     }
 }

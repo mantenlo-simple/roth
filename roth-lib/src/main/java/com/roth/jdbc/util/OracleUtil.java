@@ -114,14 +114,14 @@ public abstract class OracleUtil extends JdbcUtil {
 			}
 		}
 		catch (SQLException e) {
-			Log.logException(e, "<unavailable>");
+			Log.logException(e, null);
 			conn.rollback();
 			throw e;
 		}
-		catch (Exception e) { Log.logException(e, "<unavailable>"); }
+		catch (Exception e) { Log.logException(e, null); }
 		finally {
 			try { if (rs != null) rs.close(); if (s != null) s.close(); }
-			catch (SQLException e) { Log.logException(e, "<unavailable>"); }
+			catch (SQLException e) { Log.logException(e, null); }
 			closeConnection();
 		}
 		

@@ -29,16 +29,13 @@ public class MiscSettings extends BaseSettings {
 	
     @Override
     public void save(String userid) {
-    	if (_getValues() != null)
-	    	for (String key : _getValues().keySet())
-	    		setValue(key, null);    	
-    	
-    	if (valueList != null)
+    	if (!Data.isEmpty(valueList))
 	    	for (String value : Data.splitLF(valueList)) {
 	    		String[] kv = value.split("=");
 				setValue(kv[0], kv.length > 1 ? kv[1] : "");
 	    	}
-    	
+    	else
+    		_getValues().clear();
 		super.save(userid);
 	}
     

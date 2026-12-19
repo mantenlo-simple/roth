@@ -26,6 +26,8 @@ public abstract class MetaProcessor {
 		this.dbName = dbName;
 	}
 	
+	protected abstract String safeId(String source);
+	
 	/**
 	 * Get the compare string used in a logging trigger.
 	 * @return
@@ -82,10 +84,12 @@ public abstract class MetaProcessor {
 	 * @param jndiName
 	 * @return
 	 */
-	public abstract Table infoToTable(TableInfoBean info, String jndiName) throws SQLException;
+	public abstract Table toTable(TableInfoBean info, String jndiName) throws SQLException;
 	
 	/**
 	 * Translate a ColumnInfoBean to a Column.
+	 * @param info
+	 * @return
 	 */
 	public abstract Column toColumn(ColumnInfoBean info);
 	

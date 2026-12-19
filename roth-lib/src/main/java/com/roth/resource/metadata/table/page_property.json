@@ -1,0 +1,58 @@
+{
+  "name": "page_property",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "page_property_id"
+    ]
+  },
+  "columns": [
+	{
+	  "name": "page_property_id",
+	  "dataType": "BIGINT",
+	  "required": true,
+	  "autoIncrement": true
+	},
+    {
+	  "name": "page_id",
+	  "dataType": "BIGINT",
+	  "required": true
+	},
+    {
+      "name": "property_name",
+      "size": 192,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "property_value",
+      "size": 2048,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "page_property_page_fk",
+	  "columnNames": [
+	  	"page_id"
+	  ],
+	  "refTableName": "page",
+	  "refColumnNames": [
+	  	"page_id"
+	  ]
+	}
+  ],
+  "indexes": [
+  	{
+      "name": "page_property_udx",
+      "columnNames": [
+        "page_id",
+        "property_name"
+      ],
+	  "unique": true
+    }
+  ]
+}

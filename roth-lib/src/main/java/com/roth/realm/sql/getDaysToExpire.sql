@@ -14,8 +14,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
  */
 SELECT MAX(DATEDIFF(u.expire_dts, SYSDATE()))
-  FROM user u,
-       domain d
- WHERE d.domain_id = u.domain_id
-   AND d.domain_name = {1}
-   AND u.userid = {2}
+  FROM user u
+  JOIN domain d
+    ON d.domain_id = u.domain_id
+ WHERE (u.alias = {2}
+    OR  (d.domain_name = {1}
+   AND   u.username = {2}))

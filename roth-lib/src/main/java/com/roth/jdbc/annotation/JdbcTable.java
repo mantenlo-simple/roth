@@ -21,13 +21,43 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * Defines minimum table metadata to associate a model class to a database table. 
+ */
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE})
 public @interface JdbcTable {
+	/**
+	 * The schema or database name (depending on DBMS).  This is not required if using the default schema of the connection.
+	 * @return
+	 */
 	String schema() default "";
+	/**
+	 * The table name.
+	 * @return
+	 */
 	String name();
+	/**
+	 * The columns that comprise the primary key.
+	 * @return
+	 */
 	String[] primaryKeyColumns() default {};
+	/**
+	 * Whether the table contains a LOB column (such as BLOB or CLOB).
+	 * If true, TableUtil/JdbcUtil will use a JdbcStatement-based method for selecting, inserting, 
+	 * or updating records, otherwise it will default to a String based method. 
+	 * @return
+	 */
 	boolean hasLob() default false;
+	/**
+	 * The column that represents a foreign key reference to a parent table.
+	 * @return
+	 */
 	String parentKeyColumn() default "";
+	/**
+	 * The columns that comprise a secondary unique key or index.
+	 * @return
+	 */
+	String[] alternateKeyColumns() default {};
 }

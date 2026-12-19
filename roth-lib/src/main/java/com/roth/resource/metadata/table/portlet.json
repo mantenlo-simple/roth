@@ -1,0 +1,45 @@
+{
+  "name": "portlet",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "portlet_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "portlet_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "portlet_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "portlet_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "description",
+      "size": 256,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": [
+	{
+	  "name": "portlet_udx",
+	  "columnNames": [
+	  	"portlet_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

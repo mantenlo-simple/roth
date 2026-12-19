@@ -100,7 +100,12 @@ public abstract class ActionTag extends HtmlTag {
 		// A "#" is returned for an empty URL because some browsers will not
 		// allow an anchor to function without a valid href, even if it has
 		// an onclick event handler.
-		return (Data.isEmpty(action)) ? "#" : request.getContextPath() + action + getParameters();
+		boolean isPortalAction = action != null && action.startsWith("PC:");
+		String context = isPortalAction ? Page.getPortalRoot() : request.getContextPath();
+		if (isPortalAction)
+			action = action.substring(3);
+		return (Data.isEmpty(action)) ? "#" : context + action + getParameters();
+		
 	}
 	
 	/**

@@ -79,7 +79,6 @@ public class Domain extends ActionServlet {
 			domain.setPwdChallengeMin(1);
 		if (domain.getPwdAllowReset() == null)
 			domain.setPwdAllowReset("N");
-		domain.setUpdatedBy(getUserName(conn));
 		try { new PortalUtil().save(domain); }
 		catch (SQLException e) { return returnLogException(e, conn, "failure"); }
     	return "success";
@@ -113,8 +112,8 @@ public class Domain extends ActionServlet {
 	public String saveUsers(ActionConnection conn) {
 		ArrayList<UserDomainBean> beans = getBean(0, conn);
 		Long domainId = conn.getLong("domainId");
-		for (int i = 0; i < beans.size(); i++)
-			beans.get(i).setUpdatedBy(getUserName(conn));
+//		for (int i = 0; i < beans.size(); i++)
+	//		beans.get(i).setUpdatedBy(getUserName(conn));
 		try { new PortalUtil().saveUserDomains(beans, null, domainId); }
 		catch (SQLException e) { return returnLogException(e, conn, "failure"); }
     	return "success";
@@ -138,8 +137,8 @@ public class Domain extends ActionServlet {
 	public String saveRoles(ActionConnection conn) {
 		ArrayList<DomainRoleBean> beans = getBean(0, conn);
 		Long domainId = conn.getLong("domainId");
-		for (int i = 0; i < beans.size(); i++)
-			beans.get(i).setCreatedBy(getUserName(conn));
+		//for (int i = 0; i < beans.size(); i++)
+			//beans.get(i).setCreatedBy(getUserName(conn));
 		try { new PortalUtil().saveDomainRoles(beans, domainId, null); }
 		catch (SQLException e) { return returnLogException(e, conn, "failure"); }
     	return "success";
@@ -183,7 +182,7 @@ public class Domain extends ActionServlet {
     @Post(beans = { @Bean(name = "domainProperty", scope = "request", beanClass = DomainPropertyBean.class) })
     public String saveProperty(ActionConnection conn) {
     	DomainPropertyBean bean = getBean(0, conn);
-        bean.setUpdatedBy(getUserName(conn));
+        bean.setUpdatedBy(conn.getDomainUsername());
         try { new PortalUtil().save(bean); }
         catch (SQLException e) { return returnLogException(e, conn, "failure"); }
         return "success";

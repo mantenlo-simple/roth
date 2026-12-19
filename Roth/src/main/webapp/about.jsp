@@ -80,7 +80,7 @@ limitations under the License.
 		<div style="text-align: center; font-size: ${mobi ? '0.7' : '1'}em;">
 			<span style="margin: 0.2em 0; display: inline-block; font-family: kells2; font-size: 4em; color: black; text-shadow: 0 0 0.1em darkgray;">${rf:value(pageContext, 'name')}<span class="version"> ${rf:value(pageContext, 'version')}</span></span><br/><span style="font-size:1.2em; font-weight: bold;">Copyright &copy; 2010-<%= com.roth.base.util.Data.dateToStr(new java.util.Date(), "yyyy") %> ${rf:value(pageContext, 'copyrightLabel')}</span><br/>
 			${rf:value(pageContext, 'license')}<br/>
-			<span style="font-size: 1em;">See the project on <a href="https://sourceforge.net/projects/roth/" target="_blank">SourceForge</a>.</span><br/>
+			<span style="font-size: 1em;">See the project on <a href="https://github.com/mantenlo-simple/roth" target="_blank">GitHub</a>.</span><br/>
 		</div>
 		<br/>
 		<div id="aboutVersion" class="aboutPage">

@@ -16,25 +16,25 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 import com.roth.jdbc.annotation.JdbcTable;
+import com.roth.jdbc.model.AuditBean;
 import com.roth.jdbc.model.StateBean;
 
 @JdbcTable(name = "theme_override",
-           primaryKeyColumns = {"theme_id", "host_name"})
-public class ThemeOverrideBean implements Serializable, StateBean {
+           primaryKeyColumns = {"theme_override_id"})
+public class ThemeOverrideBean extends AuditBean implements Serializable, StateBean {
     private static final long serialVersionUID = 1L;
 
+    private Long themeOverrideId;
     private Long altThemeId;
     private String hostName;
     private Long themeId;
-    private String createdBy;
-    private LocalDateTime createdDts;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
 
-    public Long getAltThemeId() { return altThemeId; }
+    public Long getThemeOverrideId() { return themeOverrideId; }
+	public void setThemeOverrideId(Long themeOverrideId) { this.themeOverrideId = themeOverrideId; }
+	
+	public Long getAltThemeId() { return altThemeId; }
     public void setAltThemeId(Long altThemeId) { this.altThemeId = altThemeId; }
 
     public String getHostName() { return hostName; }
@@ -43,21 +43,10 @@ public class ThemeOverrideBean implements Serializable, StateBean {
     public Long getThemeId() { return themeId; }
     public void setThemeId(Long themeId) { this.themeId = themeId; }
 
-    public String getCreatedBy() { return createdBy; }
-	public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
-	
-	public LocalDateTime getCreatedDts() { return createdDts; }
-	public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
-	
-	public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
     @Override
     public boolean isNew() {
-    	boolean result = updatedDts == null;
+    	boolean result = themeOverrideId == null;
+    	setAudit(result);
     	return result; 
     }
 }

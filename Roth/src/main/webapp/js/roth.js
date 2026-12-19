@@ -36,6 +36,33 @@ function updateCsrf() {
 	});
 }
 
+/*
+window.addEventListener('load', function () {
+	navigator.serviceWorker.register('/roth-req-intercept.js', { scope: '/' }).then(function (registration) {
+        console.log('Service worker registered with scope: ', registration.scope);
+    }, function (err) {
+        console.log('ServiceWorker registration failed: ', err);
+    });
+	const url = new URL(window.location.href);
+	if (url.searchParams.has('rothDesktopId')) {
+		url.searchParams.delete('rothDesktopId');
+		window.history.replaceState({}, '', url.pathname + url.search);
+	}
+});
+*/
+/*
+navigation.addEventListener('navigate', (event) => {
+	const url = new URL(event.destination.url);
+	const rothDesktopId = document.body.dataset.get('rothDesktopId');
+	url.searchParams.set('rothDesktopId', rothDesktopId);
+	event.intercept({
+		async handler() {
+			window.location.replace(url.href);
+		}
+	});
+});
+*/
+
 function rtmu(which) {
     var p = which.parentNode;
     for (var i = 0; i < p.children.length; i++)
@@ -66,10 +93,10 @@ function submitForm(which, action) {
     if (formId) which = document.getElementById(formId);
     while (which && (which.tagName != 'FORM')) which = which.parentNode;
     if (which && (which.tagName == 'FORM')) {
-		let mceInputs = which.querySelectorAll(".roth-tinymce");
-		if (mceInputs)
-			mceInputs.forEach(e => {
-				e.innerHTML = tinymce.get(e.id).getContent();
+		let rteInputs = which.querySelectorAll(".roth-hugerte");
+		if (rteInputs)
+			rteInputs.forEach(e => {
+				hugerte.get(e.id).save();
 			});
 	
     	var reqc = 0;
@@ -1174,8 +1201,9 @@ Roth.execDialog = function (id, url, params, caption, img, pid, sid, callback, n
 	        if (i && i.getAttribute('readonly') && args.sid) i = document.getElementById(args.sid);
 	        if (i) { i.focus(); i.select(); }
 	    }
-	    initQuill(args.id);
-	    initTinyMCEeditor({containerId: args.id});
+		// Initialize any uninitialized editors.
+		initCodeMirrorEditors();
+		initHugeRTEEditors();
 	    if (args.execonshow) args.execonshow();
     };
     //dlg.onhide = function() {};
@@ -1584,7 +1612,7 @@ JpDialog.prototype.file = function(caption, button, icon, action, inputLabel, da
                    '</form>' +
                    '<div class="rbreak"></div>';
     */
-    this.url = contextRoot + `/upload.jsp?button=${button}&icon=${icon}&action=${action}&inputLabel=${inputLabel}&dataSource=${dataSource}&accept=${accept}`; 
+    this.url = contextRoot + `/upload.jsp?button=${button}&icon=${icon}&action=${action}&inputLabel=${inputLabel}&dataSource=${dataSource}&accept=${accept}&callback=${callback}`; 
 	this.modal = true;
 	this.show(x, y, true);
 }
@@ -1792,6 +1820,9 @@ Roth.ajax = {
             if (args.callback) args.callback();
             if (args.closeParent) Roth.getParentDialog(args.closeParent)?.hide();
             //fontawesome.dom.i2svg();
+			// Initialize any uninitialized editors.
+			initCodeMirrorEditors();
+			initHugeRTEEditors();
         }
     },
     "htmlAction": function(containerId, action, params, data, message, callback) {
@@ -2126,8 +2157,12 @@ Roth.validate = {
 	}
 };
 Roth.sizeIframe = function(iframeId, dialogId) {
-	setTimeout(function() { 
-    	var i = window.top._$(iframeId); 
+	setTimeout(function() {
+    	var i = window.top._$(iframeId);
+		if (!i) {
+			console.log("sizeIframe: cannot find iframe with id: " + iframeId);
+			return;
+		} 
     	// Most browsers need an offset of 1 pixel to prevent scroll bars from appearing; IE needs an offset of 2 pixels.
     	if (isMobile) {
     		i.style.height = i.contentWindow.document.body.clientHeight + 'px';// '10.3rem';
@@ -2280,7 +2315,7 @@ Roth.file.save = function(content, filename, mimetype) {
 Roth.file.open = function(callback) {
 	var dlg = Roth.getDialog('fileOpen');
 	dlg.fileCallback = function(result) { callback(result); Roth.getDialog('fileOpen').hide(); };
-	dlg.file('Open File', 'Open', 'folder-open', "javascript:Roth.file.doOpen(_$('fileOpenFile').files[0], Roth.getDialog('fileOpen').fileCallback)", 'File', '_na', '.sql');
+	dlg.file('Open File', 'Open', 'folder-open', "javascript:Roth.file.doOpen(_$('importFile').files[0], Roth.getDialog('fileOpen').fileCallback)", 'File', '_na', '.sql');
 }
 Roth.file.doOpen = function(file, callback) {
 	var reader = new FileReader();
@@ -2298,6 +2333,7 @@ Roth.file.removeLink = function(event) {
 }
 Roth.file.onChange = function (event) {
 	let target = event.target;
+	/*
 	let fullPath = target.value;
 	if (fullPath) {
 		let startIndex = (fullPath.indexOf('\\') >= 0 ? fullPath.lastIndexOf('\\') : fullPath.lastIndexOf('/'));
@@ -2306,6 +2342,14 @@ Roth.file.onChange = function (event) {
 			filename = filename.substring(1);
     	}
 		target.nextElementSibling.innerText = filename;
+	}*/
+	let files = target.files;
+	if (files) {
+		let filenames = '';
+		for (const file of files) {
+			filenames += (filenames ? ', ' : '') + file.name;
+		};
+		target.nextElementSibling.innerText = filenames;
 	}
 };
 Roth.slider = {

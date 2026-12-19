@@ -27,7 +27,8 @@ limitations under the License.
              			value="${!empty requestScope.groupRoles[rowIndex].groupId ? param['groupId'] : ''}"
              			boolValues="|${param['groupId']}"/>
             <r:hidden dataSource="requestScope.groupRoles[${rowIndex}].groupName"/>
-            <r:hidden dataSource="requestScope.groupRoles[${rowIndex}].roleName"/>
+            <r:hidden dataSource="requestScope.groupRoles[${rowIndex}].groupRoleId"/>
+            <r:hidden dataSource="requestScope.groupRoles[${rowIndex}].roleId"/>
             <r:hidden dataSource="requestScope.groupRoles[${rowIndex}].createdBy"/>
             <r:hidden dataSource="requestScope.groupRoles[${rowIndex}].createdDts"/>
         </r:column>

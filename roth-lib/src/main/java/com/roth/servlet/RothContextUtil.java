@@ -2,7 +2,6 @@ package com.roth.servlet;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,9 +11,10 @@ import java.util.Map;
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.base.util.Data.Pad;
+import com.roth.base.util.FileHandler;
+import com.roth.export.util.JsonUtil;
 import com.roth.jdbc.annotation.ConnectionDataSource;
 import com.roth.jdbc.model.EnhancedBean;
-import com.roth.jdbc.model.Insertable;
 import com.roth.jdbc.model.StateBean;
 import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.model.BookBean;
@@ -24,8 +24,6 @@ import com.roth.portal.model.PortletBean;
 import com.roth.portal.model.PortletRoleBean;
 import com.roth.portal.model.RoleBean;
 import com.roth.portal.model.ThemeBean;
-import com.roth.portal.model.ThemeLinkBean;
-import com.roth.portal.model.ThemeOverrideBean;
 
 import jakarta.servlet.ServletContext;
 
@@ -101,16 +99,16 @@ final class RothContextUtil extends TableUtil {
 	}
 	
 	private static final String FORMAT1 = "%s ( %s )";
-	private static final String FORMAT2 = "%s ( %s, %s, %s )";
+	private static final String FORMAT2 = "%s, %s, %s";
 	
 	private String getReference(EnhancedBean bean) throws NoSuchMethodException, IllegalAccessException, IllegalArgumentException, InvocationTargetException {
 		String className = bean.getClass().getName().replace("com.roth.portal.model.", "");
 		return switch(className) {
-		case "RoleBean" -> String.format(FORMAT1, "role", getValue(ROLENAME, bean));
-		case "PortletBean" -> String.format(FORMAT1, "portlet", getValue(PORTLETNAME, bean));
-		case "BookBean" -> String.format(FORMAT1, "book", getValue(BOOKNAME, bean));
-		case "PageBean" -> String.format(FORMAT2, "page", getValue(BOOKNAME, bean), getValue(PORTLETNAME, bean), getValue(PAGETITLE, bean));
-		case "DesktopBean" -> String.format(FORMAT1, "desktop", getValue(DESKTOPNAME, bean));
+		case "RoleBean" -> String.format(FORMAT1, "role   ", Data.pad(getValue(ROLENAME, bean), ' ', 30, Pad.RIGHT));
+		case "PortletBean" -> String.format(FORMAT1, "portlet", Data.pad(getValue(PORTLETNAME, bean), ' ', 30, Pad.RIGHT));
+		case "BookBean" -> String.format(FORMAT1, "book   ", Data.pad(getValue(BOOKNAME, bean), ' ', 30, Pad.RIGHT));
+		case "PageBean" -> String.format(FORMAT1, "page   ", Data.pad(FORMAT2.formatted(getValue(BOOKNAME, bean), getValue(PORTLETNAME, bean), getValue(PAGETITLE, bean)), ' ', 30, Pad.RIGHT));
+		case "DesktopBean" -> String.format(FORMAT1, "desktop", Data.pad(getValue(DESKTOPNAME, bean), ' ', 30, Pad.RIGHT));
 		default -> null;
 		};
 	}
@@ -158,8 +156,10 @@ final class RothContextUtil extends TableUtil {
 			filter = getFilter(refs[0], bean);
 		else {
 			StringBuilder filterBuilder = new StringBuilder("");
-			for (String ref : refs)
-				filterBuilder.append(filterBuilder.isEmpty() ? "" : " AND ").append(getLongFilter(ref, bean));
+			for (String ref : refs) {
+				String f = ref.endsWith("_id") ? getLongFilter(ref, bean) : getFilter(ref, bean);
+				filterBuilder.append(filterBuilder.isEmpty() ? "" : " AND ").append(f);
+			}
 			filter = filterBuilder.toString();
 		}
 		existing = get(bean.getClass(), filter);
@@ -168,6 +168,9 @@ final class RothContextUtil extends TableUtil {
 			return;
 		}
 		existing = doSave(bean, existing, filter);
+		if (existing instanceof PortletBean portlet) {
+			portlet.setRoles(((PortletBean)bean).getRoles());
+		}
 		processBeanRelationships(existing);
 	}
 	
@@ -182,8 +185,7 @@ final class RothContextUtil extends TableUtil {
 		String reference = getReference(bean);
 		if (existing == null) {
 			logInsert(reference);
-			if (bean instanceof Insertable ibean)
-				ibean.prepare();
+			bean.isNew();
 			insert(bean);
 			return get(bean.getClass(), filter);
 		}
@@ -191,6 +193,7 @@ final class RothContextUtil extends TableUtil {
 		existing.merge(bean);
 		if (!existing.equals(temp)) {
 			logUpdate(reference);
+			existing.isNew();
 			update(existing);
 			return existing;
 		}
@@ -201,43 +204,65 @@ final class RothContextUtil extends TableUtil {
 		if (bean instanceof PortletBean portlet) {
 			execUpdate(applyParameters("DELETE FROM portlet_role WHERE portlet_id = {1}", portlet.getPortletId()));
 			List<StateBean> list = new ArrayList<>();
-			if (portlet.getRoles() != null)
-				for (String roleName : portlet.getRoles()) {
-					PortletRoleBean rbean = new PortletRoleBean();
-					rbean.setPortletId(portlet.getPortletId());
-					rbean.setRoleName(roleName);
-					rbean.setCreatedBy(portlet.getUpdatedBy());
-					rbean.setCreatedDts(portlet.getUpdatedDts());
-					list.add(rbean);
-				}
+			if (portlet.getRoles() != null) {
+				String filter = applyParameters("role_name IN ({sql: 1})", Data.sqlList(getDbName(), portlet.getRoles()));
+				List<RoleBean> roles = getList(RoleBean.class, filter);
+				if (!Data.isEmpty(roles))
+					for (RoleBean role : roles) {
+						PortletRoleBean rbean = new PortletRoleBean();
+						rbean.setPortletId(portlet.getPortletId());
+						rbean.setRoleId(role.getRoleId());
+						rbean.setCreatedBy(portlet.getUpdatedBy());
+						rbean.setCreatedDts(portlet.getUpdatedDts());
+						list.add(rbean);
+					}
+			}
 			insert(list);
 		}
 	}
 	
+	/**
+	 * Processes a file that contains a JSON object representing a ThemeBean object.  Because different environments
+	 * may have different primary key values, the themeId field is ignored, and the theme is inserted or updated based
+	 * on the themeName field, as there is a unique constraint on it.<br/>
+	 * <br/>
+	 * If the filename starts with '-', then the filename after the '-' will be treated as a themeName value and the 
+	 * theme will be deleted.
+	 * @param filename
+	 * @param servletContext
+	 * @throws SQLException
+	 */
 	void processTheme(String filename, ServletContext servletContext) throws SQLException {
 		if (filename.startsWith("-")) {
 			ThemeBean existing = get(ThemeBean.class, applyParameters("theme_name = {1}", absValue(filename)));
 			if (existing != null) {
-				logDelete(String.format("theme ( %s )", Data.pad(existing.getThemeName(), ' ', 20, Pad.RIGHT)));
+				logDelete(String.format("theme   ( %s )", Data.pad(existing.getThemeName(), ' ', 30, Pad.RIGHT)));
 				delete(existing);
 			}
 			return;
 		}
+		ThemeBean theme = new FileHandler(servletContext).readJsonObject("/WEB-INF/%s".formatted(filename), ThemeBean.class);
+		/*
 		String staticTheme = Data.readTextFile(servletContext, "/WEB-INF/" + filename, StandardCharsets.UTF_8);
-		ArrayList<ThemeLinkBean> links = new ArrayList<>();
-		ArrayList<ThemeOverrideBean> overrides = new ArrayList<>();
 		ThemeBean theme = new ThemeBean();
 		try {
-			theme.setStaticTheme(staticTheme, links, overrides, this);
+			theme = JsonUtil.jsonToObj(staticTheme, ThemeBean.class);
 		} catch (Exception e) {
 			Log.logException(e, null);
 		}
+		*/
+		if (theme == null) {
+			Log.logException(new IllegalArgumentException("The file /WEB-INF/%s could not be loaded.  Possible reasons: file doesn't exist, file not a valid json file, or file does not represent a Theme object.".formatted(filename)), null);
+			return;
+		}
 		ArrayList<Object> toInsert = new ArrayList<>();
 		toInsert.add(theme);
-		toInsert.addAll(links);
-		toInsert.addAll(overrides);
+		if (theme.getLinks() != null)
+			toInsert.addAll(theme.getLinks());
+		if (theme.getOverrides() != null)
+			toInsert.addAll(theme.getOverrides());
 		delete(theme); // If it already exists, delete it to be overwritten.
-		logInsert(String.format("theme ( %s )", Data.pad(theme.getThemeName(), ' ', 20, Pad.RIGHT)));
+		logInsert(String.format("theme   ( %s )", Data.pad(theme.getThemeName(), ' ', 30, Pad.RIGHT)));
 		insert(toInsert);
 	}
 }

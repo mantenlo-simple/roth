@@ -315,8 +315,16 @@ textarea:hover {
 			.required label::after {
 				content: " *";
 			}
+			.roth-wrap {
+			/*	margin-bottom: 4px;  */
+			}
 			.roth-wrap, .roth-wrap > label, .roth-input, .roth-input input, .roth-input select, .roth-input textarea {
 				display: inline-block;
+			}
+			.roth-wrap > label > span {
+				font-size: 10px;
+				margin-left: 8px;
+				color: dimgray;
 			}
 			/*
 			.roth-wrap.button {
@@ -382,10 +390,16 @@ textarea:hover {
 				padding: 6px 8px 5px 8px;
 			}
 			.roth-input > input[type="file"]+label {
-				padding: 7px 8px 5px 8px;
+				padding: 7px 28px 5px 8px;
 				position: absolute;
 				left: 0;
 				top: 0;
+				white-space: nowrap;
+				text-overflow: ellipsis;
+				overflow: hidden;
+			}
+			.roth-input > input[type="file"]+label > span {
+				color: gray;
 			}
 			.roth-input > input[type="file"]+label+div {
 				position: absolute; 
@@ -429,7 +443,7 @@ textarea:hover {
 				opacity: 0;
 			}
 			.roth-input > input[type="file"]:hover+label {
-				padding: 6px 7px 4px 7px;
+				padding: 6px 27px 4px 7px;
 			}
 			.roth-input > input[type="text"]:focus, .roth-input > input[type="password"]:focus, .roth-input > input[type="number"]:focus, .roth-input > input[type="file"]:focus+label, .roth-input > select:focus, .roth-input > textarea:focus { 
 				border: 2px solid #448;
@@ -438,7 +452,7 @@ textarea:hover {
 				padding: 5px 7px 5px 7px;
 			}
 			.roth-input > input[type="file"]:focus+label {
-				padding: 6px 7px 4px 7px;
+				padding: 6px 27px 4px 7px;
 			}
 			/*
 			.roth-input.roth-lookup > input {
@@ -649,11 +663,11 @@ textarea:hover {
 				color: gray;
 			}
 
-.roth-input.tinymce {
+.roth-input.hugerte {
 	width: 100%;
 	height: calc(100% - 26px);
 }			
-.roth-input > .tox-tinymce {
+.roth-input > .tox-hugerte {
 	border-radius: 4px;
 	border: 1px solid #ccc;
 	border-right: 1px solid #aaa;
@@ -662,3 +676,78 @@ textarea:hover {
 	height: 100%;
 }
 .tox-statusbar__branding { display: none; }
+
+/* This is needed to set the default font for SunEditor, as well as make it play nice with roth-input UX. */
+.sun-editor {
+	height: 100% !important;
+	font-family: Roboto;
+	border-radius: 4px;
+	
+	> .se-container {
+		height: 100% !important;
+		display: grid;
+		grid-template-rows: fit-content(0px) 0 auto fit-content(0px);
+	
+		> .se-toolbar {
+			border-radius: 3px 3px 0 0;
+			background: #fafafa
+		}
+		> .se-wrapper {
+			display: block;
+		}
+		> .se-status-bar {
+			border-radius: 0 0 3px 3px;
+			background: #fafafa;
+			color: #333;
+			font-family: Roboto;
+			font-size: 12px;
+			padding: 3px 8px;
+			
+			> .se-navigation {
+				line-height: unset;
+			}
+			> .se-word-counter-wrapper {
+				color: inherit;
+			}
+			> .se-char-counter-wrapper {
+				color: inherit;
+			}
+		}
+	}
+}
+.sun-editor-editable {
+	font-family: Roboto;
+}
+
+/* This is needed to get code mirror to play nice with roth-input UX. */
+.roth-input .cm-editor {
+	width: 100%;
+	height: 100%;
+}
+.roth-codemirror {
+	width: 100%; height: 100%;
+	border: 1px solid #ccc;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color: rgb(204, 204, 204);
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: rgb(204, 204, 204);
+	border-right: 1px solid #aaa;
+	border-bottom: 1px solid #aaa;
+	border-radius: 4px;
+	
+	.cm-editor {
+		border-radius: 3px 0 0 3px;
+		overflow: clip;
+		
+		.cm-panels {
+			z-index: 10 !important;
+			border-radius: 0 0 3px 0;
+		}
+		.cm-status-bar {
+			font-family: Roboto;
+			border-radius: 0 0 3px 0;
+		}
+	}
+}

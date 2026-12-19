@@ -12,6 +12,7 @@ import java.util.Map;
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.compiler.MemoryJavaCompiler;
+import com.roth.jdbc.annotation.JdbcEnum;
 import com.roth.jdbc.annotation.PermissiveBinding;
 
 public final class BinderGenerator {
@@ -109,10 +110,12 @@ public final class BinderGenerator {
 	 * @param getter
 	 * @return
 	 */
-	private static String getBeanSetterEnum(String setter, String getter, String simpleName) {
+	private static String getBeanSetterEnum(String setter, String getter, Class<?> paramClass) {
+		JdbcEnum anno = Data.findAnnotation(paramClass, JdbcEnum.class);
+		String valueOfMethodName = anno == null ? "valueOf" : anno.valueOfMethodName();
 		return """
-				bean.%s(%s.valueOf(resultSet.%s));
-			""".formatted(setter, simpleName, getter);
+				bean.%s(%s.%s(resultSet.%s));
+			""".formatted(setter, paramClass.getSimpleName(), valueOfMethodName, getter);
 	}
 	
 	private static final String[] primitives = {"boolean", "byte", "double", "float", "int", "long", "short"};
@@ -153,8 +156,9 @@ public final class BinderGenerator {
 		if (getter != null)
 			return getBeanSetter(setter, getter);
 		// Enum Types
-		if (paramClass.isEnum())
-			return "%s\t\t%s".formatted(getIfObjectNotNull(i), getBeanSetterEnum(setter, "getString(%d)".formatted(i), paramClass.getSimpleName()));
+		if (paramClass.isEnum()) {
+			return "%s\t\t%s".formatted(getIfObjectNotNull(i), getBeanSetterEnum(setter, "getString(%d)".formatted(i), paramClass));
+		}
 		// Various Date Types; see BIND_TEMPLATES; this may expand past date types.
 		String template = BIND_TEMPLATES.get(cName);
 		if (template != null) {

@@ -40,13 +40,13 @@ public class Logging extends ActionServlet {
 		putBean(Log.getLogStackTrace() ? "Y" : "N", "logStackTrace", "request", conn);
 		*/
 		
-		putBean(Log.getConfig(conn.getUserName()), "logSettings", conn);
+		putBean(Log.getConfig(conn.getDomainUsername()), "logSettings", conn);
 		return "success";
 	}
 	
 	@Action(responses = { @Response(name = "success", message = "<span>Log settings successfully changed.</span>") })
 	public String set(ActionConnection conn) {
-		Log.setConfig(conn.getString("logSettings"), conn.getUserName());
+		Log.setConfig(conn.getString("logSettings"), conn.getDomainUsername());
 		/*
 		Log.setLogCodes(List.of(conn.getString("logCodes").split(",")));
 		Log.setLogLevel(LogLevel.valueOf(conn.getString("logLevel")));

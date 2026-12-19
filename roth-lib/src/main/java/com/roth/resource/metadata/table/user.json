@@ -1,0 +1,131 @@
+{
+  "name": "user",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "user_id"
+    ]
+  },
+  "columns": [
+	{
+	  "name": "user_id",
+	  "dataType": "BIGINT",
+	  "required": true,
+	  "autoIncrement": true
+	},
+    {
+      "name": "username",
+      "size": 50,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "domain_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+	{
+	  "name": "alias",
+	  "size": 20,
+	  "dataType": "VARCHAR"
+	},
+    {
+      "name": "password",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "x509_thumbprint",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "name",
+      "size": 100,
+      "dataType": "VARCHAR"
+    },
+	{
+	  "name": "nickname",
+	  "size": 20,
+	  "dataType": "VARCHAR"
+	},
+    {
+      "name": "active",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "protect",
+      "size": 1,
+      "dataType": "CHAR",
+	  "required": true,
+	  "defaultValue": "N"
+    },
+    {
+      "name": "expire_dts",
+      "dataType": "DATETIME"
+    },
+    {
+      "name": "locked",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "locked_dts",
+      "dataType": "DATETIME"
+    },
+	{
+      "name": "phone_work",
+      "size": 40,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "phone_cell",
+      "size": 40,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "email_work",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "user_image",
+      "size": 256,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "user_domain_fk",
+	  "cascadeDelete": false,
+	  "columnNames": [
+	  	"domain_id"
+	  ],
+	  "refTableName": "domain",
+	  "refColumnNames": [
+	  	"domain_id"
+	  ]
+	}
+  ],
+  "indexes": [
+	{
+  	  "name": "user_udx",
+      "columnNames": [
+        "username",
+		"domain_id"
+      ],
+	  "unique": true
+	},
+	{
+      "name": "user_alias_udx",
+      "columnNames": [
+      	"alias"
+      ],
+	  "unique": true
+    }
+  ]
+}

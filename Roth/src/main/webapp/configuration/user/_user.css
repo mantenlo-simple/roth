@@ -1,7 +1,7 @@
 @charset "UTF-8";
 .user-form-grid {
 	display: grid;
-	grid-template-columns: 330px 202px;
+	grid-template-columns: 385px 202px;
 	grid-template-rows: auto auto;
 	gap: 6px;
 	width: calc(100% - 6px);

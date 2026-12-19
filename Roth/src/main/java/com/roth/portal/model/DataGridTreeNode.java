@@ -17,36 +17,37 @@ package com.roth.portal.model;
 
 import java.util.ArrayList;
 
-public abstract class DataGridTreeNode {
+public class DataGridTreeNode<T extends DataGridTreeNodeOwner> {
+	private T owner;
 	private int index;
-    private DataGridTreeNode parent;
-    private ArrayList<DataGridTreeNode> children;
+    private DataGridTreeNode<T> parent;
+    private ArrayList<DataGridTreeNode<T>> children;
     
-    public DataGridTreeNode() {
-    	children = new ArrayList<DataGridTreeNode>();
+    public DataGridTreeNode(T owner) {
+    	this.owner = owner;
+    	children = new ArrayList<DataGridTreeNode<T>>();
     }
     
-    public abstract Long getNodeId();
-    public abstract Long getParentNodeId();
-    public abstract String getNodeLineage();
-        
+    public void setOwner(T owner) { this.owner = owner; }
+    public T getOwner() { return owner; }
+    
     public void setIndex(int index) { this.index = index; }
     public boolean isLast() { return (parent == null) ? true : index == parent.children.size() - 1; }
     
-    public DataGridTreeNode getParent() { return parent; }
-    public void setParent(DataGridTreeNode parent) { this.parent = parent; }
+    public DataGridTreeNode<T> getParent() { return parent; }
+    public void setParent(DataGridTreeNode<T> parent) { this.parent = parent; }
     
-    public boolean addChild(DataGridTreeNode child) {
-    	Long _id = getNodeId();;
-    	String _lineage = getNodeLineage();
+    public boolean addChild(DataGridTreeNode<T> child) {
+    	Long _id = owner.getNodeId();;
+    	String _lineage = owner.getNodeLineage();
     	
     	// If the child is on the same or higher level, or the level is lower, 
     	// but the lineage doesn't match, then, the child is not this group's child. 
-    	if ((child.getLevel() <= getLevel()) || (child.getNodeLineage().indexOf(_lineage) != 0)) 
+    	if ((child.getLevel() <= getLevel()) || (child.owner.getNodeLineage().indexOf(_lineage) != 0)) 
     		return false;
     	// If the child's parent group ID is this groups ID, then the child is this
     	// group's direct child.
-    	if (_id.equals(child.getParentNodeId())) {
+    	if (_id.equals(child.owner.getParentNodeId())) {
             child.setParent(this);
     		child.setIndex(children.size());
     		children.add(child);
@@ -69,15 +70,15 @@ public abstract class DataGridTreeNode {
     }
     
     public String getParentLineage() {
-    	if (getNodeLineage() == null) return "";
-    	String pl = getNodeLineage().trim();
+    	if (owner.getNodeLineage() == null) return "";
+    	String pl = owner.getNodeLineage().trim();
     	int i = pl.lastIndexOf(" ");
     	return (i < 0) ? "" : pl.substring(0, i);
     }
     
     public String getLineageIcons() {
     	String result = "";
-    	DataGridTreeNode g = getParent();
+    	DataGridTreeNode<T> g = getParent();
     	if (g != null) {
     		String img = (isLast()) ? "&nbsp;&boxur;&nbsp;" : "&nbsp;&boxvr;&nbsp;";
     		result = img;

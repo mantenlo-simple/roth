@@ -33,13 +33,56 @@ limitations under the License.
 	    <r:textBox label="Name" dataSource="fName" style="width: 120px;" value="${param['fName']}"
 	               title="Show all users with a name containing this value."
 	               onKeyDown="var e = event || window.event; if (e.keyCode == 13) { submitForm(this); return false;}"/>
-	    <%--
-	    <c:if test="${rf:isUserInRole(pageContext, 'SecurityAdmin')}">
-	        <r:select label="Role" dataSource="fRoleName" optionsDataSource="${requestScope.roles}" nullable="true" value="${param['fRoleName']}" 
-	                  title="Show all users that have this role"/>
-	    </c:if>
-	     --%>
-	    <r:button type="ok" formSubmit="true" style="margin-bottom: 8px;"/>
+	    <style type="text/css">
+	    	.toggle-input {
+	    		display: inline-block;
+	    		user-select: none;
+	    		cursor: pointer;
+	    		padding: 7px;
+	    		border: 1px solid #ccc;
+			    border-right: 1px solid #aaa;
+			    border-bottom: 1px solid #aaa;
+	    		border-radius: 4px;
+	    	}
+	    	
+	    	#fActive input[value = 'Y'] + span { color: green; }
+	    	#fActive input[value = 'Y'] + span + span { color: #ddd; }
+	    	#fActive input[value = 'N'] + span { color: #ddd; }
+	    	#fActive input[value = 'N'] + span + span { color: red;  }
+	    	#fActive input[value = 'YN'] + span { color: green;  }
+	    	#fActive input[value = 'YN'] + span + span { color: red;  }
+	    	
+	    	#fLocked input[value = 'N'] + span { color: green; }
+	    	#fLocked input[value = 'N'] + span + span { color: #ddd; }
+	    	#fLocked input[value = 'Y'] + span { color: #ddd; }
+	    	#fLocked input[value = 'Y'] + span + span { color: red;  }
+	    	#fLocked input[value = 'YN'] + span { color: green;  }
+	    	#fLocked input[value = 'YN'] + span + span { color: red;  }
+	    </style>
+	    <r:wrap>
+	    	<label for="fLocked">Locked</label>
+	    	<br>
+		    <div class="roth-input">
+		    	<div class="toggle-input" id="fLocked" onclick="let input = _$('fLocked').firstElementChild; input.value = input.value == 'N' ? 'YN' : input.value == 'YN' ? 'Y' : 'N'; setTimeout(submitForm(this, ''));">
+			    	<r:hidden dataSource="fLocked" value="${requestScope.fLocked}"/>
+			    	<span><r:icon iconName="lock-open"/></span>
+			    	<span><r:icon iconName="lock"/></span>
+			    </div>
+		    </div>
+	    </r:wrap>
+	    <r:wrap>
+	    	<label for="fActive">Active</label>
+	    	<br>
+		    <div class="roth-input">
+		    	<div class="toggle-input" id="fActive" onclick="let input = _$('fActive').firstElementChild; input.value = input.value == 'Y' ? 'YN' : input.value == 'YN' ? 'N' : 'Y'; setTimeout(submitForm(this, ''));">
+			    	<r:hidden dataSource="fActive" value="${requestScope.fActive}"/>
+			    	<span><r:icon iconName="person-running"/></span>
+			    	<span><r:icon iconName="bed"/></span>
+			    </div>
+		    </div>
+	    </r:wrap>
+	    
+	     <r:button type="ok" formSubmit="true" style="margin-bottom: 8px;"/>
 	</r:form>
 	
 	<r:break/>
@@ -56,24 +99,39 @@ limitations under the License.
 	}
 </style>
 
-<c:set var="params">fDomainId=${param['fDomainId']}</c:set>
-<c:set var="params">${params}&fUserid=${param['fUserid']}</c:set>
-<c:set var="params">${params}&fName=${param['fName']}</c:set>
-<c:set var="params">${params}&fRoleName=${param['fRoleName']}</c:set>
+<c:set var="params">fDomainId=${requestScope.fDomainId}</c:set>
+<c:set var="params">${params}&fUserid=${requestScope.userid}</c:set>
+<c:set var="params">${params}&fName=${requestScope.fName}</c:set>
+<c:set var="params">${params}&fLocked=${requestScope.fLocked}</c:set>
+<c:set var="params">${params}&fActive=${requestScope.fActive}</c:set>
 <r:dataGrid id="userListTable" dataSource="requestScope.users"
-            containerId="userlist" action="/User/load?${params}" dialogCaption="User|User &amp;quot;{userid}&amp;quot;"
+            containerId="userlist" action="/User/load?${params}" dialogCaption="User|User &amp;quot;{username}&amp;quot;"
             columnMoving="true" columnSizing="true" sorting="true" searching="true"
             rowSelect="true" height="calc(100% - ${rf:mobile(pageContext) ? 25 : 101}px)" width="100%" exporting="true">
     <r:column caption="Domain" dataSource="domainId" width="100px" key="true">
         <c:set var="domainId">${rowData.domainId}</c:set>
         ${requestScope.domains[domainId]}
     </r:column>
-    <r:column caption="User ID" dataSource="userid" width="10em" key="true"/>
+    <r:column caption="User ID" dataSource="userId" key="true" visible="false"/>
+    <r:column caption="Username" dataSource="username" width="10em" key="true"/>
+    <r:column caption="Alias" dataSource="alias" width="6em" />
     <r:column caption="Name" dataSource="name" width="11em"/>
+    <r:column caption="Nickname" dataSource="nickname" width="6em"/>
+    <r:column caption="Flags" dataSource="protect" width="80">
+    	<span style="color: ${rowData.protect eq 'Y' ? 'blue' : 'dimgray'};">
+    		<r:icon iconName="${rowData.protect eq 'Y' ? 'user-shield' : 'user'}"/>
+    	</span>
+    	<span style="color: ${rowData.locked eq 'Y' ? 'red' : 'green'};">
+    		<r:icon iconName="${rowData.locked eq 'Y' ? 'lock' : 'lock-open'}"/>
+    	</span>
+    	<span style="color: ${rowData.active eq 'Y' ? 'green' : 'red'};">
+    		<r:icon iconName="${rowData.active eq 'Y' ? 'person-running' : 'bed'}"/>
+    	</span>
+    </r:column>
     <r:column caption="Created By" dataSource="createdBy" width="14em"/>
     <r:column caption="Created" dataSource="createdDts" width="11em"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="14em"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="11em" key="true"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="11em" key="true"/>
     <r:column caption="Expires" dataSource="expireDts" width="13em" key="true">
         <div style="float: left;">${rf:formatDate(rowData.expireDts, sessionScope.formats['datetime'])}</div>
         <c:if test="${!empty rowData.expireDts && rowData.expireDts lt rf:now('LocalDateTime')}">

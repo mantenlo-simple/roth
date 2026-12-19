@@ -20,17 +20,14 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import com.roth.base.util.Data;
+import com.roth.jdbc.model.AuditBean;
 import com.roth.jdbc.model.StateBean;
 
-public abstract class AbstractProperty implements Serializable, StateBean {
+public abstract class AbstractProperty extends AuditBean implements Serializable, StateBean {
 	private static final long serialVersionUID = -2307373544014537703L;
 
 	private String propertyName;
     private String propertyValue;
-    private String createdBy;
-    private LocalDateTime createdDts;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
 
     public String getPropertyName() { return propertyName; }
     public void setPropertyName(String propertyName) { this.propertyName = propertyName; }
@@ -66,22 +63,10 @@ public abstract class AbstractProperty implements Serializable, StateBean {
     public LocalDateTime getDate(LocalDateTime defaultValue) { return propertyValue == null ? defaultValue : getDate(); }
     public void setDate(LocalDateTime propertyValue) { this.propertyValue = Data.dateToStr(propertyValue); }
     
-    public String getCreatedBy() { return createdBy; }
-	public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
-	
-	public LocalDateTime getCreatedDts() { return createdDts; }
-	public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
-	
-	public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-    
     @Override
     public boolean isNew() { 
-    	boolean result = updatedDts == null; 
-    	updatedDts = LocalDateTime.now(); 
+    	boolean result = getCreatedDts() == null; 
+    	setAudit(result); 
     	return result; 
     }
 }

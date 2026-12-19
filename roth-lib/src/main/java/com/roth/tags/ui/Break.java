@@ -19,11 +19,10 @@ import com.roth.base.util.Data;
 
 import jakarta.servlet.jsp.JspException;
 
-public class Break extends RothTag {
+public class Break extends NewTagBase {
 	private static final long serialVersionUID = 5751705640152922123L;
 
-	private static final String[][] ATTRIBUTES = {{"style"}};
-	private static final String[] ENTITIES = null;
+	private static final String[] ATTRIBUTES = {"style"};
 	private static final String TEMPLATE = """
 		<div class="rbreak" %s></div>
 		""";
@@ -31,28 +30,13 @@ public class Break extends RothTag {
 	public void setHeight(String height) { 
 		if (height == null)
 			return;
-		String style = cssAttr("height", Data.isNumeric(height) ? height + "px" : height);
+		String style = "height: %s;".formatted(Data.isNumeric(height) ? height + "px" : height);
 		setValue("style", style); 
 	}
 	
 	public int doEndTag() throws JspException {
-		render();
+		print(TEMPLATE.formatted(getHtmlAttributes(ATTRIBUTES)));
 		release();
 		return EVAL_PAGE;
-	}
-
-	@Override
-	public String[][] getAttributes() {
-		return ATTRIBUTES;
-	}
-
-	@Override
-	public String[] getEntities() {
-		return ENTITIES;
-	}
-
-	@Override
-	public String getTemplate() {
-		return TEMPLATE;
 	}
 }

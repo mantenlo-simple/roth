@@ -23,6 +23,8 @@ public class RothTimer extends java.util.Timer {
 		NORMAL_MAP = map;
 	}
 	
+	private boolean cancelled = false;
+	
 	public enum NormalForm { 
 		FLOOR (0), 
 		CEILING (1);
@@ -32,6 +34,14 @@ public class RothTimer extends java.util.Timer {
 		long offset(long count) { return count * multiplier; }
 	}
 	
+	@Override
+	public void cancel() {
+		cancelled = true;
+		super.cancel();
+	}
+	
+	public boolean isCancelled() { return cancelled; }
+	
 	/*
 	 * Question: Currently normalization is based on a day.  Should normalization be able to be based on any temporal unit?
 	 * This might be difficult.  There is no way to do that with a year in anything but months (365.2422 days; 52.177 weeks).
@@ -39,8 +49,6 @@ public class RothTimer extends java.util.Timer {
 	 * most up-time a server will have is about 2-3 weeks. 
 	 * 
 	 */
-	
-	
 	
 	/**
 	 * Checks to see if the interval and count are normal, meaning that 24 hours can be evenly divided by the combination of interval and count.

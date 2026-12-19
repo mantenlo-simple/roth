@@ -22,7 +22,8 @@ import java.util.ArrayList;
 import com.roth.jdbc.annotation.ConnectionDataSource;
 import com.roth.jdbc.annotation.SQLFileContext;
 import com.roth.jdbc.util.TableUtil;
-import com.roth.portal.util.Portal;
+import com.roth.portal.model.DomainBean;
+import com.roth.portal.model.UserBean;
 import com.roth.realm.RothPrincipal;
 import com.roth.realm.model.AuthLogBean;
 
@@ -33,60 +34,71 @@ public class RothRealmUtil extends TableUtil {
     
     public RothRealmUtil() throws SQLException { super(); }
     
-    public String getPasswordSource(String domain) throws SQLException {
-        String statement = getSQLFile("getPasswordSource.sql");
-        statement = applyParameters(statement, domain);
+    public String getPasswordSource(Long domainId) throws SQLException {
+        String statement = """
+        		SELECT pwd_source
+				  FROM domain
+				 WHERE domain_id = {1}
+        		""";
+        statement = applyParameters(statement, domainId);
         return execQuery(statement, String.class);
     }
     
-    private String getDomain(String source) {
-    	int dPos = source.indexOf("@");
-    	return dPos < 0 ? "default" : source.substring(dPos + 1);
-    }
+    public Long getUserId(String source) throws SQLException {
+		String statement = """
+				WITH params AS
+				   (SELECT CASE WHEN input LIKE '%@%' THEN SUBSTRING_INDEX(input, '@', 1)
+								ELSE input END AS username,
+						   CASE WHEN input LIKE '%@%' THEN SUBSTRING_INDEX(input, '@', -1)
+								ELSE 'default' END AS domain_name
+					  FROM (SELECT {1} AS input) x)
+				SELECT user_id
+				  FROM user u
+				  JOIN domain d
+				    ON d.domain_id = u.domain_id
+				 WHERE u.alias = (SELECT username FROM params)
+				    OR (u.username, d.domain_name) = (SELECT username, domain_name FROM params)
+				""";
+		statement = applyParameters(statement, source);
+		return execQuery(statement, Long.class);
+	}
     
-    private String getUserid(String source) {
-    	int dPos = source.indexOf("@");
-    	return dPos < 0 ? source : source.substring(0, dPos);
-    }
-    
-    private String getUsername(String source) {
-    	return source.indexOf("@") > -1 ? source : source + "@default";
-    }
+    private String getDomainUsername(UserBean user, DomainBean domain) {
+		return "%s@%s".formatted(user.getUsername(), domain.getDomainName());
+	}
     
     public String getPassword(String userid) throws SQLException {
-        String statement = getSQLFile("getPassword.sql");
-        statement = applyParameters(statement, getDomain(userid), getUserid(userid), 0);
+    	Long userId = getUserId(userid); // Ensure user exists before attempting to get password.
+        String statement = """
+        		SELECT password
+        		  FROM user
+        		 WHERE user_id = {1}
+        		   AND LENGTH(password) IN (40, 64, 128, 256)
+        		   AND (active IS NULL
+        		    OR  active = 'Y')
+        		   AND (locked IS NULL
+				    OR  locked = 'N')
+				   AND (expire_dts IS NULL
+				    OR  expire_dts > CURRENT_TIMESTAMP)
+        		""";
+        statement = applyParameters(statement, userId);
         return execQuery(statement, String.class);
     }
     
-    public String getExpiredPassword(String userid) throws SQLException {
-        String statement = getSQLFile("getExpiredPassword.sql");
-        statement = applyParameters(statement, getDomain(userid), getUserid(userid), 0);
-        return execQuery(statement, String.class);
-    }
-    
-    protected ArrayList<String> getRoles(String userid) throws SQLException {
+    protected ArrayList<String> getRoles(Long userId) throws SQLException {
     	String statement = getSQLFile("getRoles.sql");
-        statement = applyParameters(statement, getDomain(userid), getUserid(userid), 0);
+        statement = applyParameters(statement, userId);
         ArrayList<String> result = execQuery(statement, ArrayList.class, String.class);
         return result;
     }
     
-    public Principal getPrincipal(String userid, String password) throws SQLException {
-        String pwd = !password.isEmpty() ? password : getPassword(userid);
-        String domain = getDomain(userid);
-        return (pwd == null) ? null : new RothPrincipal(getUsername(userid), getRoles(userid), getUserid(userid), new Portal().getDomainId(domain), domain);
-    }
-    
-    public Integer getDaysToExpire(String userid) throws SQLException {
-    	String statement = getSQLFile("getDaysToExpire.sql");
-    	statement = applyParameters(statement, getDomain(userid), getUserid(userid), 0);
-        return execQuery(statement, Integer.class);
+    public Principal getPrincipal(UserBean user, DomainBean domain) throws SQLException {
+        String pwd = user.getPassword();
+        return (pwd == null) ? null : new RothPrincipal(getDomainUsername(user, domain), getRoles(user.getUserId()), user, domain);
     }
     
     public void updateAuthLog(String userid, int pwdHash, String remoteHost, boolean validated) throws SQLException {
-        Long _domainId = new Portal().getDomainId(getDomain(userid));
-        AuthLogBean log = new AuthLogBean(getUserid(userid), _domainId, pwdHash, remoteHost, validated); 
+        AuthLogBean log = new AuthLogBean(userid, pwdHash, remoteHost, validated); 
         save(log);
     }
 }

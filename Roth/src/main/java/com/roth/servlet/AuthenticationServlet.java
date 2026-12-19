@@ -15,9 +15,15 @@ limitations under the License.
  */
 package com.roth.servlet;
 
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.portal.db.PortalUtil;
+import com.roth.portal.model.DomainBean;
+import com.roth.portal.model.UserBean;
 import com.roth.portal.util.AuthenticationUtil;
 import com.roth.portal.util.PasswordUtil;
 import com.roth.realm.RothRealm;
@@ -96,25 +102,34 @@ public class AuthenticationServlet extends ActionServlet {
 				          @Response(name = "invalid", httpStatusCode = 406),
 				          @Response(name = FAILURE, httpStatusCode = 500) })
 	public String changeExpiredPassword(ActionConnection conn) {
-		String userid = conn.getString("userid"); 
+		String username = conn.getString("username"); 
 		String oldPassword = conn.getString("oldPassword");
 		String newPassword = conn.getString("newPassword");
-		String[] result = PasswordUtil.changePassword(userid, oldPassword, newPassword).split(":");
+		String[] result = PasswordUtil.changePassword(username, oldPassword, newPassword, null).split(":");
 		if (result.length > 1)
 			conn.println(result[1]);
 		return result[0];
 	}
 	
-	@Action(forwards = { @Forward(name = SUCCESS, path = "changepassword.jsp") },
+	@Action(forwards = { @Forward(name = SUCCESS, path = "changeforgottenpassword.jsp") },
 			responses = { @Response(name = FAILURE, httpStatusCode = 500, message = "The username or PIN is invalid.") })
 	public String getValidationCode(ActionConnection conn) {
-		String userid = conn.getString("userid");
+		// As this point userid is actually domainUsername. 
+		String domainUsername = conn.getString("username");
 		String pin = conn.getString("pin");
+		Long userId = null;
 		
-		if (AuthenticationUtil.validatePin(userid, pin) != AuthenticationUtil.PIN_VALID)
+		try {
+			userId = new PortalUtil().getUserId(domainUsername);
+		}
+		catch (SQLException e) {
+			Log.logException(e, null);
+		}
+		
+		if (userId == null || AuthenticationUtil.validatePin(userId, pin) != AuthenticationUtil.PIN_VALID)
 			return FAILURE;
 		
-		AuthenticationUtil.sendValidationCode(userid, pin);
+		AuthenticationUtil.sendValidationCode(userId, pin);
 		putBean("forgotten", "true", "request", conn);
 		return SUCCESS;
 	}
@@ -125,10 +140,10 @@ public class AuthenticationServlet extends ActionServlet {
 				          @Response(name = "invalid", httpStatusCode = 406),
 				          @Response(name = FAILURE, httpStatusCode = 500) })
 	public String changeForgottenPassword(ActionConnection conn) {
-		String userid = conn.getString("userid");
+		String username = conn.getString("username");
 		String validationCode = conn.getString("validationCode");
 		String newPassword = conn.getString("newPassword");
-		String[] result = PasswordUtil.changeForgottenPassword(userid, validationCode, newPassword).split(":");
+		String[] result = PasswordUtil.changePassword(username, null, newPassword, validationCode).split(":");
 		if (result.length > 1)
 			conn.println(result[1]);
 		return result[0];
@@ -141,39 +156,25 @@ public class AuthenticationServlet extends ActionServlet {
 		String password = conn.getString("password");
 		try {
 			RothRealmUtil util = new RothRealmUtil();
-			int dPos = userid.indexOf("@");
+			Long userId = util.getUserId(userid);
+			UserBean user = util.get(UserBean.class, util.applyParameters("user_id = {1}", userId));
+			DomainBean domain = util.get(DomainBean.class, util.applyParameters("domain_id = {1}", user.getDomainId()));
 			// If the password is authorized from a secondary source, then the expiration date is unknown.
-			if (util.getPasswordSource(userid.substring(dPos + 1)) != null) {
+			if (domain.getPwdSource() != null) {
 				conn.print("");
 				return SUCCESS;
 			}
-			String stored = util.getExpiredPassword(userid);
-			if (!compareCredentials(stored, password)) {
+			dte = user.getExpireDts() == null ? null 
+				: Integer.valueOf((int)ChronoUnit.DAYS.between(LocalDateTime.now(), user.getExpireDts()));
+			String stored = dte == null || dte + domain.getPwdMaxExpiredAge() > 0 ? user.getPassword() : null;
+			if (!RothRealm.compareCredentials(stored, password)) {
 				conn.print(new PortalUtil().canReset(userid) ? "canReset" : "");
 				return SUCCESS;
 			}
-			dte = util.getDaysToExpire(userid);
 			String result = Data.nvl(Data.integerToStr(dte));
 	    	conn.print(result);
 		}
 		catch (Exception e) { Log.logException(e, userid); }
     	return SUCCESS; 
-    }
-	
-	protected static boolean compareCredentials(String stored, String entered) {
-        if (stored == null) return false;
-        /*
-         * The length of digested strings depend on the method used. 
-         * If the *stored* string length is a known length, then compare 
-         * the digested string using the appropriate digest algorithm.  
-         * Otherwise, the stored password is not assumed to be encrypted. 
-         */
-        String compare = (stored.length() == 256) ? RothRealm.digest(entered, "SHA3-512")
-        			   : (stored.length() == 128) ? RothRealm.digest(entered, "SHA-512")
-        		       : (stored.length() ==  64) ? RothRealm.digest(entered, "SHA-256")
-        		       : (stored.length() ==  40) ? RothRealm.digest(entered, "SHA") 
-                       : (stored.length() ==  32) ? RothRealm.digest(entered, "MD5")
-                       : entered;
-        return stored.equals(compare);
     }
 }

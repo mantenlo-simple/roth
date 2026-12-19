@@ -29,8 +29,10 @@ limitations under the License.
     <r:column caption="Portlet Name" dataSource="portletName" width="200" key="true"/>
     <r:column caption="Portlet URI" dataSource="portletUri" width="300"/>
     <r:column caption="Description" dataSource="description" width="350"/>
+    <r:column caption="Created By" dataSource="createdBy" width="180"/>
+    <r:column caption="Created" dataSource="createdDts" width="180"/>
     <r:column caption="Updated By" dataSource="updatedBy" width="180"/>
-    <r:column caption="Last Updated" dataSource="updatedDts" width="180"/>
+    <r:column caption="Updated" dataSource="updatedDts" width="180"/>
     
     <r:button type="add" action="/Portlet/edit"/>
     <r:button type="edit" action="/Portlet/edit"/>

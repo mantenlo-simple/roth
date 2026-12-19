@@ -16,27 +16,27 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 import com.roth.jdbc.annotation.JdbcTable;
+import com.roth.jdbc.model.AuditBean;
 import com.roth.jdbc.model.StateBean;
 
 @JdbcTable(name = "theme_link",
-           primaryKeyColumns = {"theme_id", "sequence"})
-public class ThemeLinkBean implements Serializable, StateBean {
+           primaryKeyColumns = {"theme_link_id"})
+public class ThemeLinkBean extends AuditBean implements Serializable, StateBean {
     private static final long serialVersionUID = 1L;
 
+    private Long themeLinkId;
     private Long themeId;
     private Long sequence;
     private String linkTitle;
     private String linkUri;
     private String target;
-    private String createdBy;
-    private LocalDateTime createdDts;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
 
-    public Long getThemeId() { return themeId; }
+    public Long getThemeLinkId() { return themeLinkId; }
+	public void setThemeLinkId(Long themeLinkId) { this.themeLinkId = themeLinkId; }
+	
+	public Long getThemeId() { return themeId; }
     public void setThemeId(Long themeId) { this.themeId = themeId; }
 
     public Long getSequence() { return sequence; }
@@ -51,21 +51,10 @@ public class ThemeLinkBean implements Serializable, StateBean {
     public String getTarget() { return target; }
     public void setTarget(String target) { this.target = target; }
     
-    public String getCreatedBy() { return createdBy; }
-	public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
-	
-	public LocalDateTime getCreatedDts() { return createdDts; }
-	public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
-	
-	public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
     @Override
     public boolean isNew() { 
-    	boolean result = updatedDts == null; 
+    	boolean result = themeLinkId == null;
+    	setAudit(result);
     	return result; 
     }
 }

@@ -27,20 +27,23 @@ import com.roth.portal.util.Portal;
 public class RoleProperty extends AbstractProperty {
     private static final long serialVersionUID = 1L;
 
-    private String roleName;
+    private Long rolePropertyId;
+    private Long roleId;
         
-    public String getRoleName() { return roleName; }
-    public void setRoleName(String roleName) { this.roleName = roleName; }
+    public Long getRolePropertyId() { return rolePropertyId; }
+	public void setRolePropertyId(Long rolePropertyId) { this.rolePropertyId = rolePropertyId; }
 
-    public static RoleProperty getRoleProperty(String userid, String roleName, String propertyName) throws SQLException {
+	public Long getRoleId() { return roleId; }
+	public void setRoleId(Long roleId) { this.roleId = roleId; }
+
+	public static RoleProperty getRoleProperty(String userid, Long roleId, String propertyName) throws SQLException {
     	TableUtil t = new TableUtil("roth");
-    	String filter = t.applyParameters("role_name = {1} AND property_name = {2}", roleName, propertyName);
+    	String filter = t.applyParameters("role_id = {1} AND property_name = {2}", roleId, propertyName);
     	RoleProperty p = t.get(RoleProperty.class, filter);
     	if (p == null) {
     		p = new RoleProperty();
-    		p.setRoleName(roleName);
+    		p.setRoleId(roleId);
     		p.setPropertyName(propertyName);
-    		p.setUpdatedBy(userid);
     	}
     	return p;
     }

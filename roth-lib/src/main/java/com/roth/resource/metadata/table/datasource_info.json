@@ -1,0 +1,46 @@
+{
+  "name": "datasource_info",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "datasource_info_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "datasource_info_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "dbms_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "info_type",
+      "size": 1,
+      "dataType": "CHAR"
+    },
+    {
+      "name": "info_statement",
+      "size": 15500,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": [
+    {
+      "name": "datasource_info_dbms_type_udx",
+      "columnNames": [
+        "dbms_name",
+        "info_type"
+      ],
+      "unique": true
+    }
+  ]
+}

@@ -5,7 +5,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-    http://www.apache.org/licenses/LICENSE-2.0
+	http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,86 +16,65 @@ limitations under the License.
 package com.roth.portal.model;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 import com.roth.base.util.Data;
 import com.roth.jdbc.annotation.JdbcLookup;
 import com.roth.jdbc.annotation.JdbcTable;
+import com.roth.jdbc.model.AuditBean;
 import com.roth.jdbc.model.EnhancedBean;
-import com.roth.jdbc.model.Insertable;
-import com.roth.jdbc.model.StateBean;
 
 @JdbcTable(name = "book",
-           primaryKeyColumns = {"book_id"})
-public class BookBean implements Serializable, StateBean, EnhancedBean, Insertable {
-    private static final long serialVersionUID = 1L;
+		   primaryKeyColumns = {"book_id"})
+public class BookBean extends AuditBean implements Serializable, EnhancedBean {
+	private static final long serialVersionUID = 1L;
 
-    private Long bookId;
-    private Long parentBookId;
-    private String bookName;
-    private String bookTitle;
-    private String description;
-    private String createdBy;
-    private LocalDateTime createdDts;
-    private String updatedBy;
-    private LocalDateTime updatedDts;
-    private String lineage;
-    private Long sequence;
+	private Long bookId;
+	private Long parentBookId;
+	private String bookName;
+	private String bookTitle;
+	private String description;
+	private String lineage;
+	private Long sequence;
 
-    private String parentName;
+	private String parentName;
 
-    public BookBean() {
-    	sequence = 0L;
-    }
-    
-    public Long getBookId() { return bookId; }
-    public void setBookId(Long bookId) { this.bookId = bookId; }
+	public BookBean() {
+		sequence = 0L;
+	}
+	
+	public Long getBookId() { return bookId; }
+	public void setBookId(Long bookId) { this.bookId = bookId; }
 
-    public Long getParentBookId() { return parentBookId; }
-    @JdbcLookup(table = "book", key = "book_id", value = "book_name", valueField = "parentName")
-    public void setParentBookId(Long parentBookId) { this.parentBookId = parentBookId; }
+	public Long getParentBookId() { return parentBookId; }
+	@JdbcLookup(table = "book", key = "book_id", value = "book_name", valueField = "parentName")
+	public void setParentBookId(Long parentBookId) { this.parentBookId = parentBookId; }
 
-    public String getBookName() { return bookName; }
-    public void setBookName(String bookName) { this.bookName = bookName; }
+	public String getBookName() { return bookName; }
+	public void setBookName(String bookName) { this.bookName = bookName; }
 
-    public String getBookTitle() { return bookTitle; }
-    public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }
+	public String getBookTitle() { return bookTitle; }
+	public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }
 
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+	public String getDescription() { return description; }
+	public void setDescription(String description) { this.description = description; }
 
-    public String getCreatedBy() { return createdBy; }
-	public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+	public String getLineage() { return lineage; }
+	public void setLineage(String lineage) { this.lineage = lineage; }
 
-	public LocalDateTime getCreatedDts() { return createdDts; }
-	public void setCreatedDts(LocalDateTime createdDts) { this.createdDts = createdDts; }
+	public Long getSequence() { return sequence; }
+	public void setSequence(Long sequence) { this.sequence = sequence; }
 
-	public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getUpdatedDts() { return updatedDts; }
-    public void setUpdatedDts(LocalDateTime updatedDts) { this.updatedDts = updatedDts; }
-
-    public String getLineage() { return lineage; }
-    public void setLineage(String lineage) { this.lineage = lineage; }
-
-    public Long getSequence() { return sequence; }
-    public void setSequence(Long sequence) { this.sequence = sequence; }
-
-    public String getParentName() { return parentName; }
+	public String getParentName() { return parentName; }
 	public void setParentName(String parentName) { this.parentName = parentName; }
 	
 	@Override
-	public void prepare() {
-		bookId = -1L;
+	public boolean isNew() {
+		boolean result = bookId == null;
+		setAudit(result);
+		if (result) 
+			lineage = ""; 
+		return result; 
 	}
-	
-	@Override
-    public boolean isNew() {
-    	boolean result = bookId == null; 
-    	if (result) { bookId = Long.valueOf(-1); lineage = ""; }
-    	return result; 
-    }
 	
 	@Override
 	public boolean equals(Object other) {
@@ -107,31 +86,35 @@ public class BookBean implements Serializable, StateBean, EnhancedBean, Insertab
 				   Data.eq(description, otherBook.description) &&
 				  // Data.eq(lineage, otherBook.lineage) &&
 				   Data.eq(sequence, otherBook.sequence) &&
-				   Data.eq(updatedBy, otherBook.updatedBy) &&
-				   Data.eq(updatedDts, otherBook.updatedDts);
+				   Data.eq(getCreatedBy(), otherBook.getCreatedBy()) &&
+				   Data.eq(getCreatedDts(), otherBook.getCreatedDts()) &&
+				   Data.eq(getUpdatedBy(), otherBook.getUpdatedBy()) &&
+				   Data.eq(getUpdatedDts(), otherBook.getUpdatedDts());
 		else 
 			return false;
 	}
 	
 	@Override
 	public int hashCode() {
-		return Data.complexHashCode(bookId, bookName, bookTitle, parentBookId, description, lineage, sequence, updatedBy, updatedDts);
+		return Data.complexHashCode(bookId, bookName, bookTitle, parentBookId, description, lineage, sequence, getCreatedBy(), getCreatedDts(), getUpdatedBy(), getUpdatedDts());
 	}
 	
 	@Override
 	public EnhancedBean copy() {
 		BookBean dest = new BookBean();
-    	dest.bookId = bookId;
-    	dest.bookName = bookName;
-    	dest.bookTitle = bookTitle;
-    	dest.parentBookId = parentBookId;
-    	dest.description = description;
-    	dest.lineage = lineage;
-    	dest.sequence = sequence;
-    	dest.updatedBy = updatedBy;
-    	dest.updatedDts = updatedDts;
-    	return dest;
-    }
+		dest.bookId = bookId;
+		dest.bookName = bookName;
+		dest.bookTitle = bookTitle;
+		dest.parentBookId = parentBookId;
+		dest.description = description;
+		dest.lineage = lineage;
+		dest.sequence = sequence;
+		dest.setCreatedBy(getCreatedBy());
+		dest.setCreatedDts(getCreatedDts());
+		dest.setUpdatedBy(getUpdatedBy());
+		dest.setUpdatedDts(getUpdatedDts());
+		return dest;
+	}
 
 	@Override
 	public void merge(EnhancedBean source) {
@@ -142,8 +125,10 @@ public class BookBean implements Serializable, StateBean, EnhancedBean, Insertab
 			description = sourceBook.description;
 			lineage = sourceBook.lineage;
 			sequence = sourceBook.sequence;
-			updatedBy = sourceBook.updatedBy;
-			updatedDts = sourceBook.updatedDts;
+			setCreatedBy(sourceBook.getCreatedBy());
+			setCreatedDts(sourceBook.getCreatedDts());
+			setUpdatedBy(sourceBook.getUpdatedBy());
+			setUpdatedDts(sourceBook.getUpdatedDts());
 		}
 	}
 }

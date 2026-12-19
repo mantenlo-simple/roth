@@ -1,2 +1,0 @@
-CodeMirror 5.65.1
-https://codemirror.net/

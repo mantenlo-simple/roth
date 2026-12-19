@@ -1,0 +1,78 @@
+{
+  "name": "desktop",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "desktop_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "desktop_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "desktop_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "desktop_title",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "desktop_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "desktop_icon",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "description",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "book_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "theme_id",
+      "dataType": "BIGINT"
+    }
+  ],
+  "foreignKeys": [
+  	{
+	  "name": "desktop_book_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"book_id"
+	  ],
+	  "refTableName": "book",
+	  "refColumnNames": [
+	  	"book_id"
+	  ]
+	},
+	{
+	  "name": "desktop_theme_fk",
+	  "cascadeDelete": true,
+	  "columnNames": [
+	  	"theme_id"
+	  ],
+	  "refTableName": "theme",
+	  "refColumnNames": [
+	  	"theme_id"
+	  ]
+	}
+  ],
+  "indexes": []
+}

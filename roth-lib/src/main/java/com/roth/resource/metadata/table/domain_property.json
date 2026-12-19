@@ -1,0 +1,58 @@
+{
+  "name": "domain_property",
+  "schema": "roth",
+  "template": "audit",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "domain_property_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "domain_property_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+	{
+      "name": "domain_id",
+      "dataType": "BIGINT",
+      "required": true
+    },
+    {
+      "name": "property_name",
+      "size": 192,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "property_value",
+      "size": 2048,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [
+	{
+	  "name": "domain_property_fk",
+	  "cascadeDelete": false,
+	  "columnNames": [
+	  	"domain_id"
+	  ],
+	  "refTableName": "domain",
+	  "refColumnNames": [
+	  	"domain_id"
+	  ]
+	}
+  ],
+  "indexes": [
+	{
+	  "name": "domain_property_udx",
+	  "columnNames": [
+	    "domain_id",
+	    "property_name"
+	  ],
+	  "unique": true
+	}
+  ]
+}

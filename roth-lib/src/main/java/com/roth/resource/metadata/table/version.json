@@ -1,0 +1,31 @@
+{
+  "name": "version",
+  "schema": "roth",
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "version_id"
+    ]
+  },
+  "columns": [
+	{
+      "name": "version_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "application",
+      "size": 20,
+      "dataType": "VARCHAR",
+      "required": true
+    },
+    {
+      "name": "version",
+      "dataType": "FLOAT",
+      "required": true
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": []
+}

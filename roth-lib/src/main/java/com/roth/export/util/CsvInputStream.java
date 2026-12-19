@@ -3,7 +3,10 @@ package com.roth.export.util;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,10 +19,25 @@ public class CsvInputStream implements Closeable{
 	private char delimiter;
 	private char quote;
 	private InputStream input;
+	private InputStreamReader reader;
 	private String overflow;
 
+	/**
+	 * Open input stream assuming the UTF-8 charset.
+	 * @param input
+	 */
 	public CsvInputStream(InputStream input) {
+		this(input, StandardCharsets.UTF_8);
+	}
+	
+	/**
+	 * Open input stream with the specified charset.
+	 * @param input
+	 * @param charset
+	 */
+	public CsvInputStream(InputStream input, Charset charset) {
 		this.input = input;
+		reader = new InputStreamReader(input, charset);
 		delimiter = ',';
 		quote = '"';
 		overflow = "";
@@ -59,8 +77,8 @@ public class CsvInputStream implements Closeable{
 		String record = "";
 		boolean quoted = false;
 		boolean escaped = false;
-		byte[] buffer = overflow.isEmpty() ? new byte[1024] : overflow.getBytes();
-		int len = overflow.isEmpty() ? input.read(buffer) : overflow.length();
+		char[] buffer = overflow.isEmpty() ? new char[1024] : overflow.toCharArray();
+		int len = overflow.isEmpty() ? reader.read(buffer) : overflow.length();
 		while (len > 0) {
 			for (int i = 0; i < len; i++) {
 				char c = (char) buffer[i];
@@ -83,8 +101,8 @@ public class CsvInputStream implements Closeable{
 				else
 					record += c;
 			}
-			buffer = new byte[1024];
-			len = input.read(buffer);
+			buffer = new char[1024];
+			len = reader.read(buffer);
 		}
 		overflow = null;
 		if (record.isEmpty())
@@ -153,6 +171,7 @@ public class CsvInputStream implements Closeable{
 	 */
 	@Override
 	public void close() throws IOException {
+		reader.close();
 		input.close();
 		overflow = null;
 	}

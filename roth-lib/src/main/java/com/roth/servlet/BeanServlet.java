@@ -376,10 +376,10 @@ public class BeanServlet extends ActionServlet {
 		}
 		try {
 			Method setUpdatedBy = entry.beanClass().getDeclaredMethod("setUpdatedBy", String.class);
-			setUpdatedBy.invoke(obj, conn.getUserName());
+			setUpdatedBy.invoke(obj, conn.getDomainUsername());
 		}
 		catch (NoSuchMethodException e) {
-			Log.logError(e.getMessage(), conn.getUserName(), e);
+			Log.logError(e.getMessage(), conn.getDomainUsername(), e);
 		}
 		putBean(obj, entry.beanName(), conn);
 		doSave(conn);
@@ -446,7 +446,7 @@ public class BeanServlet extends ActionServlet {
 			setter.invoke(bean, id);
 			new TableUtil(entry.jndiName()).delete(bean);
 		} catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-			Log.logException(e, conn.getUserName());
+			Log.logException(e, conn.getDomainUsername());
 		}
 	}
 }

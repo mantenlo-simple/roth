@@ -1,0 +1,50 @@
+{
+  "name": "link",
+  "schema": "roth",
+  "template": "audit",
+  "log": true,
+  "primaryKey": {
+    "name": "PRIMARY",
+    "columnNames": [
+      "link_id"
+    ]
+  },
+  "columns": [
+    {
+      "name": "link_id",
+      "dataType": "BIGINT",
+      "required": true,
+	  "autoIncrement": true
+    },
+    {
+      "name": "link_name",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "link_title",
+      "size": 50,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "link_uri",
+      "size": 256,
+      "dataType": "VARCHAR"
+    },
+    {
+      "name": "link_icon",
+      "size": 256,
+      "dataType": "VARCHAR"
+    }
+  ],
+  "foreignKeys": [],
+  "indexes": [
+  	{
+      "name": "link_udx",
+      "columnNames": [
+        "link_name"
+      ],
+	  "unique": true
+    }
+  ]
+}

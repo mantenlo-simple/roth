@@ -44,7 +44,7 @@ public class Link extends ActionServlet {
 			TableUtil util = new TableUtil("roth");
 			String allLinks = conn.getRequest().getParameter("allLinks");
 			boolean all = conn.getRequest().isUserInRole("PortalAdmin") && (allLinks != null) && allLinks.equals("true");
-			String where = (all) ? null : util.applyParameters("updated_by = {1}", getUserName(conn));
+			String where = (all) ? null : util.applyParameters("updated_by = {1}", conn.getDomainUsername());
 			putBean(util.getList(LinkBean.class, where, "link_title", null), "links", "request", conn);
 		}
 		catch (SQLException e) { e.printStackTrace(); }
@@ -69,7 +69,7 @@ public class Link extends ActionServlet {
 	@Post(beans = { @Bean(name = "link", scope = "request", beanClass = LinkBean.class) })
 	public String save(ActionConnection conn) {
 		LinkBean bean = getBean(0, conn);
-		bean.setUpdatedBy(getUserName(conn));
+		bean.setUpdatedBy(conn.getDomainUsername());
 		try { new TableUtil("roth").save(bean); }
 		catch (SQLException e) { e.printStackTrace(); }
 		return "success";

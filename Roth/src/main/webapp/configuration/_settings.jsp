@@ -40,6 +40,10 @@ limitations under the License.
 		        </r:select>
 		        <r:textBox label="From" dataSource="requestScope.smtp.from" width="223px"
 		                   title="The email address to use as the sender or from address."/>
+				<%--
+		        <r:break/>
+		        <r:textBox label="App Password" dataSource="requestScope.smtp.appPassword" width="161px"/>
+		         --%>
 		    </r:wrap>
 		    
 		    <r:wrap type="input">
@@ -61,6 +65,10 @@ limitations under the License.
 		            <r:option caption="SSL" value="1"/>
 		            <r:option caption="TLS" value="2"/>
 		        </r:select>
+		        <%--
+		        <r:break/>
+		        <r:textBox label="App Password" dataSource="requestScope.mail.appPassword" width="161px"/>
+		         --%>
 		    </r:wrap>
 		    
 		    <r:wrap type="input">

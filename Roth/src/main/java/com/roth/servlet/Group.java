@@ -17,18 +17,22 @@ package com.roth.servlet;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
-import jakarta.servlet.annotation.WebServlet;
-
+import com.roth.base.log.Log;
 import com.roth.base.util.Data;
 import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.db.PortalUtil;
 import com.roth.portal.model.GroupBean;
 import com.roth.portal.model.GroupRoleBean;
+import com.roth.portal.model.GroupTreeNode;
 import com.roth.portal.model.UserGroupBean;
 import com.roth.servlet.annotation.ActionServletSecurity;
 import com.roth.servlet.annotation.Navigation;
 import com.roth.servlet.annotation.SimpleAction;
+
+import jakarta.servlet.annotation.WebServlet;
 
 @WebServlet(urlPatterns = "/Group/*")
 @ActionServletSecurity(roles = {"SecurityAdmin", "DomainAdmin"})
@@ -55,15 +59,17 @@ public class Group extends ActionServlet {
 			if (!Data.isEmpty(groupName))
 			    where += util.applyParameters(" AND group_name LIKE '%{sql: 1}%'", groupName);
 			
-			ArrayList<GroupBean> groups = util.getList(GroupBean.class, where, "get_group_sort(group_id)", null);
+			List<GroupBean> groups = new PortalUtil().getList(GroupBean.class, where, "get_group_sort(group_id)", null);
+			List<GroupTreeNode> nodes = groups.stream().map(e -> new GroupTreeNode(e)).collect(Collectors.toList());
+			
 			if (groups != null)
-				for (int i = 1; i < groups.size(); i++)
-				    if (groups.get(i).getLevel() > 0)
-				    	for (int j = 0; j < i; j++)
-				    		if (groups.get(j).getLevel() == 0)
-				    			groups.get(j).addChild(groups.get(i));
-			conn.getRequest().setAttribute("groups", groups);
-			putBean(util.getDomains(), "domains", "request", conn);
+				for (GroupTreeNode nodei : nodes)
+				    if (nodei.getTreeNode().getLevel() > 0)
+				    	for (GroupTreeNode nodej : nodes)
+				    		if (nodej.getTreeNode().getLevel() == 0)
+				    			nodej.getTreeNode().addChild(nodei.getTreeNode());
+			putBean(nodes, "groups", conn);
+			putBean(util.getDomains(), "domains", conn);
 		} 
 		catch (Exception e) { e.printStackTrace(); }
 		return isCallingActionName("begin", conn) ? "success" : "ajax";
@@ -108,7 +114,6 @@ public class Group extends ActionServlet {
 			PortalUtil util = new PortalUtil();
 			boolean securityAdmin = conn.getRequest().isUserInRole("SecurityAdmin");
 			if (!securityAdmin) group.setDomainId(util.getDomainId(conn.getDomainName()));
-			group.setUpdatedBy(getUserName(conn));
 			util.saveGroup(group); 
 		}
 		catch (SQLException e) { e.printStackTrace(); }
@@ -143,10 +148,12 @@ public class Group extends ActionServlet {
 	public String saveUsers(ActionConnection conn) {
 		ArrayList<UserGroupBean> beans = getBean(0, conn);
 		Long groupId = Data.strToLong(conn.getRequest().getParameter("groupId"));
-		for (int i = 0; i < beans.size(); i++)
-			beans.get(i).setCreatedBy(getUserName(conn));
-		try { new PortalUtil().saveUserGroups(beans, null, groupId); }
-		catch (SQLException e) { e.printStackTrace(); }
+		try { 
+			new PortalUtil().saveUserGroups(beans, null, groupId); 
+		}
+		catch (SQLException e) { 
+			Log.logException(e, null); 
+		}
     	return "success";
 	}
 	
@@ -167,8 +174,6 @@ public class Group extends ActionServlet {
 	public String saveRoles(ActionConnection conn) {
 		ArrayList<GroupRoleBean> beans = getBean(0, conn);
 		Long groupId = Data.strToLong(conn.getRequest().getParameter("groupId"));
-		for (int i = 0; i < beans.size(); i++)
-			beans.get(i).setCreatedBy(getUserName(conn));
 		try { new PortalUtil().saveGroupRoles(beans, groupId, null); }
 		catch (SQLException e) { e.printStackTrace(); }
     	return "success";

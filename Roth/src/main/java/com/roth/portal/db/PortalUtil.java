@@ -15,32 +15,35 @@ limitations under the License.
  */
 package com.roth.portal.db;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.roth.base.log.Log;
 import com.roth.base.util.Data;
+import com.roth.jdbc.annotation.ConnectionDataSource;
+import com.roth.jdbc.annotation.SQLFileContext;
+import com.roth.jdbc.util.TableUtil;
 import com.roth.portal.model.BookBean;
 import com.roth.portal.model.BookContentBean;
-import com.roth.portal.model.DesktopBean;
+import com.roth.portal.model.DesktopExtBean;
 import com.roth.portal.model.DesktopLinkBean;
 import com.roth.portal.model.DomainRoleBean;
 import com.roth.portal.model.GroupBean;
 import com.roth.portal.model.GroupRoleBean;
+import com.roth.portal.model.GroupRoleExtBean;
 import com.roth.portal.model.LinkBean;
 import com.roth.portal.model.LinkRoleBean;
 import com.roth.portal.model.PageBean;
-import com.roth.portal.model.PortletRoleBean;
+import com.roth.portal.model.PortletRoleExtBean;
 import com.roth.portal.model.ThemeLinkBean;
 import com.roth.portal.model.UserDomainBean;
 import com.roth.portal.model.UserGroupBean;
-import com.roth.portal.model.UserRoleBean;
-import com.roth.jdbc.annotation.ConnectionDataSource;
-import com.roth.jdbc.annotation.SQLFileContext;
-import com.roth.jdbc.util.TableUtil;
+import com.roth.portal.model.UserGroupExtBean;
+import com.roth.portal.model.UserRoleExtBean;
+import com.roth.portal.util.AuthenticationUtil;
 
 @ConnectionDataSource(jndiName = "roth")
 @SQLFileContext(path = "/com/roth/portal/sql")
@@ -49,13 +52,13 @@ public class PortalUtil extends TableUtil {
 
 	public PortalUtil() throws SQLException { super(); }
 	
-	@Override
-	protected void openCallback(Connection conn) throws SQLException {
-		setSchema("roth");
-	}
+	//@Override
+	//protected void openCallback(Connection conn) throws SQLException {
+	//	setSchema("roth");
+	//}
 	
 	// Get Book Contents
-	public ArrayList<BookContentBean> getBookContents(Long bookId) throws SQLException {
+	public List<BookContentBean> getBookContents(Long bookId) throws SQLException {
 		String statement = getSQLFile("getBookContents.sql");
 		statement = applyParameters(statement, bookId);
 		Log.logDebug(statement, null, "getBookContents");
@@ -63,7 +66,7 @@ public class PortalUtil extends TableUtil {
 	}
 	
 	// Get Portlets Not In Book
-	public LinkedHashMap<String,String> getPortletsNotInBook(Long bookId) throws SQLException {
+	public Map<String,String> getPortletsNotInBook(Long bookId) throws SQLException {
 		String statement = getSQLFile("getPortletsNotInBook.sql");
 		statement = applyParameters(statement, bookId);
 		return execQuery(statement, LinkedHashMap.class);
@@ -95,75 +98,82 @@ public class PortalUtil extends TableUtil {
 	// Save Group
 	public void saveGroup(GroupBean bean) throws SQLException {
 		save(bean);
-		String statement = "CALL update_group_descendants({groupId})";
-		statement = applyParameterBean(statement, bean);
-		execUpdate(statement);
+		bean = get(GroupBean.class, applyParameterBean("domain_id = {domainId} AND group_name = {groupName}", bean));
+		if (bean.getParentGroupId() != null) {
+			GroupBean parent = get(GroupBean.class, applyParameterBean("parent_group_id = {parentGroupId}", bean));
+			bean.setLineage("%s %d ".formatted(parent.getLineage(), bean.getGroupId()));
+		}
+		else
+			bean.setLineage(" %d ".formatted(bean.getGroupId()));
+		save(bean);
+		//String statement = "CALL update_group_descendants({groupId})";
+		//statement = applyParameterBean(statement, bean);
+		//execUpdate(statement);
 	}
 	
 	// Get User-Groups
-	public ArrayList<UserGroupBean> getUserGroups(String userid, Long domainId, Long groupId) throws SQLException {
-		String filename = (userid != null) ? "getUserGroupsByUser.sql" : "getUserGroupsByGroup.sql";
+	public List<UserGroupExtBean> getUserGroups(Long userId, Long domainId, Long groupId) throws SQLException {
+		String filename = (userId != null) ? "getUserGroupsByUser.sql" : "getUserGroupsByGroup.sql";
 		String statement = getSQLFile(filename);
-		statement = applyParameters(statement, userid, domainId, groupId);
-		return execQuery(statement, ArrayList.class, UserGroupBean.class);
+		statement = applyParameters(statement, userId, domainId, groupId);
+		return execQuery(statement, ArrayList.class, UserGroupExtBean.class);
 	}
 	
 	// Save User-Groups
-	public void saveUserGroups(ArrayList<UserGroupBean> beans, String userid, Long groupId) throws SQLException {
-		ArrayList<UserGroupBean> deletes = new ArrayList<UserGroupBean>();
-		ArrayList<UserGroupBean> inserts = new ArrayList<UserGroupBean>();
-		
+	public void saveUserGroups(List<UserGroupBean> beans, Long userId, Long groupId) throws SQLException {
+		List<UserGroupBean> deletes = new ArrayList<>();
+		List<UserGroupBean> inserts = new ArrayList<>();
 		for (int i = 0; i < beans.size(); i++) {
 			UserGroupBean bean = beans.get(i);
-			Object key = (userid != null) ? bean.getUserid() : bean.getGroupId();
-			
-			if ((key != null) && (bean.getCreatedDts() == null))
+			Long key = (userId != null) ? bean.getUserId() 
+					 : (groupId != null) ? bean.getGroupId()
+					 : null;
+			if ((key != null) && (bean.getUserGroupId() == null))
 				inserts.add(bean);
-			else if ((key == null) && (bean.getCreatedDts() != null)) { 
+			else if ((key == null) && (bean.getUserGroupId() != null)) { 
 				deletes.add(bean);
-				if (userid != null) bean.setUserid(userid);
-				else bean.setGroupId(groupId);
+				if (userId != null) bean.setUserId(userId);
+				else if (groupId != null) bean.setGroupId(groupId);
 			}
 		}
-		
 		if (deletes.size() > 0) delete(deletes);
 		if (inserts.size() > 0) save(inserts);
 	}
 	
 	// Get User-Roles
-	public ArrayList<UserRoleBean> getUserRoles(String userid, Long domainId, String roleName, boolean filterByDomain) throws SQLException {
-		String filename = (userid != null) ? "getUserRolesByUser.sql" : "getUserRolesByRole.sql";
+	public List<UserRoleExtBean> getUserRoles(Long userId, Long domainId, Long roleId, boolean filterByDomain) throws SQLException {
+		String filename = (userId != null) ? "getUserRolesByUser.sql" : "getUserRolesByRole.sql";
 		String statement = getSQLFile(filename);
-		String filter = "AND EXISTS (SELECT dr.role_name FROM domain_role dr WHERE dr.domain_id = {1} AND dr.role_name = r.role_name) ";
+		String filter = "AND EXISTS (SELECT dr.role_name FROM domain_role dr WHERE dr.domain_id = {1} AND dr.role_id = r.role_id) ";
 		filter = applyParameters(filter, domainId);
-		statement = applyParameters(statement, userid, domainId, roleName, filterByDomain ? filter : "");
-		return execQuery(statement, ArrayList.class, UserRoleBean.class);
+		statement = applyParameters(statement, userId, roleId, filterByDomain ? filter : "");
+		return execQuery(statement, ArrayList.class, UserRoleExtBean.class);
 	}
 	
 	// Save User-Roles
-	public void saveUserRoles(ArrayList<UserRoleBean> beans, String userid, String roleName) throws SQLException {
-		ArrayList<UserRoleBean> deletes = new ArrayList<UserRoleBean>();
-		ArrayList<UserRoleBean> inserts = new ArrayList<UserRoleBean>();
+	public void saveUserRoles(List<UserRoleExtBean> beans, Long userId, Long roleId) throws SQLException {
+		List<UserRoleExtBean> deletes = new ArrayList<>();
+		List<UserRoleExtBean> inserts = new ArrayList<>();
 		
 		for (int i = 0; i < beans.size(); i++) {
-			UserRoleBean bean = beans.get(i);
-			String key = (userid != null) ? bean.getUserid() : bean.getRoleName();
-			
-			if ((key != null) && (bean.getCreatedDts() == null))
+			UserRoleExtBean bean = beans.get(i);
+			Long key = (userId != null) ? bean.getUserId() 
+					 : (roleId != null) ? bean.getRoleId()
+					 : null;
+			if ((key != null) && (bean.getUserRoleId() == null))
 				inserts.add(bean);
-			else if ((key == null) && (bean.getCreatedDts() != null)) { 
+			else if ((key == null) && (bean.getUserRoleId() != null)) { 
 				deletes.add(bean);
-				if (userid != null) bean.setUserid(userid);
-				else bean.setRoleName(roleName);
+				if (userId != null) bean.setUserId(userId);
+				else if (roleId != null) bean.setRoleId(roleId);
 			}
 		}
-		
 		if (deletes.size() > 0) delete(deletes);
 		if (inserts.size() > 0) save(inserts);
 	}
 	
 	// Get User-Domains
-	public ArrayList<UserDomainBean> getUserDomains(String userid, Long domainId) throws SQLException {
+	public List<UserDomainBean> getUserDomains(String userid, Long domainId) throws SQLException {
 		String filename = (userid != null) ? "getUserDomainsByUser.sql" : "getUserDomainsByDomain.sql";
 		String statement = getSQLFile(filename);
 		statement = applyParameters(statement, userid, domainId);
@@ -171,9 +181,9 @@ public class PortalUtil extends TableUtil {
 	}
 	
 	// Save User-Domains
-	public void saveUserDomains(ArrayList<UserDomainBean> beans, String userid, Long domainId) throws SQLException {
-		ArrayList<UserDomainBean> deletes = new ArrayList<UserDomainBean>();
-		ArrayList<UserDomainBean> inserts = new ArrayList<UserDomainBean>();
+	public void saveUserDomains(List<UserDomainBean> beans, String userid, Long domainId) throws SQLException {
+		List<UserDomainBean> deletes = new ArrayList<>();
+		List<UserDomainBean> inserts = new ArrayList<>();
 		
 		for (int i = 0; i < beans.size(); i++) {
 			UserDomainBean bean = beans.get(i);
@@ -193,28 +203,27 @@ public class PortalUtil extends TableUtil {
 	}
 	
 	// Get Domain-Roles
-	public ArrayList<DomainRoleBean> getDomainRoles(Long domainId, String roleName) throws SQLException {
+	public List<DomainRoleBean> getDomainRoles(Long domainId, Long roleId) throws SQLException {
 		String filename = (domainId != null) ? "getDomainRolesByDomain.sql" : "getDomainRolesByRole.sql";
 		String statement = getSQLFile(filename);
-		statement = applyParameters(statement, domainId, roleName);
+		statement = applyParameters(statement, domainId, roleId);
 		return execQuery(statement, ArrayList.class, DomainRoleBean.class);
 	}
 	
 	// Save Domain-Roles
-	public void saveDomainRoles(ArrayList<DomainRoleBean> beans, Long domainId, String roleName) throws SQLException {
-		ArrayList<DomainRoleBean> deletes = new ArrayList<DomainRoleBean>();
-		ArrayList<DomainRoleBean> inserts = new ArrayList<DomainRoleBean>();
+	public void saveDomainRoles(List<DomainRoleBean> beans, Long domainId, Long roleId) throws SQLException {
+		List<DomainRoleBean> deletes = new ArrayList<>();
+		List<DomainRoleBean> inserts = new ArrayList<>();
 		
-		for (int i = 0; i < beans.size(); i++) {
-			DomainRoleBean bean = beans.get(i);
-			Object key = (domainId != null) ? bean.getDomainId() : bean.getRoleName();
+		for (DomainRoleBean bean : beans) {
+			Object key = (domainId != null) ? bean.getDomainId() : bean.getRoleId();
 			
-			if ((key != null) && (bean.getCreatedDts() == null))
+			if ((key != null) && (bean.getDomainRoleId() == null))
 				inserts.add(bean);
-			else if ((key == null) && (bean.getCreatedDts() != null)) { 
+			else if ((key == null) && (bean.getDomainRoleId() != null)) { 
 				deletes.add(bean);
 				if (domainId != null) bean.setDomainId(domainId);
-				else bean.setRoleName(roleName);
+				else bean.setRoleId(roleId);
 			}
 		}
 		
@@ -223,30 +232,32 @@ public class PortalUtil extends TableUtil {
 	}
 	
 	// Get Group-Roles
-	public ArrayList<GroupRoleBean> getGroupRoles(Long groupId, String roleName, Long domainId) throws SQLException {
+	public List<GroupRoleExtBean> getGroupRoles(Long groupId, Long roleId, Long domainId) throws SQLException {
 		String filename = (groupId != null) ? "getGroupRolesByGroup.sql" : "getGroupRolesByRole.sql";
 		String statement = getSQLFile(filename);
-		String filter = "AND EXISTS (SELECT dr.role_name FROM domain_role dr WHERE dr.domain_id = {1} AND dr.role_name = r.role_name) ";
+		String filter = "AND EXISTS (SELECT dr.role_id FROM domain_role dr WHERE dr.domain_id = {1} AND dr.role_id = r.role_id) ";
 		filter = applyParameters(filter, domainId);
-		statement = applyParameters(statement, groupId, roleName, domainId != null ? filter : "");
-		return execQuery(statement, ArrayList.class, GroupRoleBean.class);
+		statement = applyParameters(statement, groupId, roleId, domainId != null ? filter : "");
+		return execQuery(statement, ArrayList.class, GroupRoleExtBean.class);
 	}
 	
 	// Save Group-Roles
-	public void saveGroupRoles(ArrayList<GroupRoleBean> beans, Long groupId, String roleName) throws SQLException {
-		ArrayList<GroupRoleBean> deletes = new ArrayList<GroupRoleBean>();
-		ArrayList<GroupRoleBean> inserts = new ArrayList<GroupRoleBean>();
+	public void saveGroupRoles(List<GroupRoleBean> beans, Long groupId, Long roleId) throws SQLException {
+		List<GroupRoleBean> deletes = new ArrayList<>();
+		List<GroupRoleBean> inserts = new ArrayList<>();
 		
 		for (int i = 0; i < beans.size(); i++) {
 			GroupRoleBean bean = beans.get(i);
-			Object key = (groupId != null) ? bean.getGroupId() : bean.getRoleName();
+			Object key = (groupId != null) ? bean.getGroupId() : bean.getRoleId();
 			
-			if ((key != null) && (bean.getCreatedDts() == null))
+			if ((key != null) && (bean.getGroupRoleId() == null))
 				inserts.add(bean);
-			else if ((key == null) && (bean.getCreatedDts() != null)) { 
+			else if ((key == null) && (bean.getGroupRoleId() != null)) { 
 				deletes.add(bean);
-				if (groupId != null) bean.setGroupId(groupId);
-				else bean.setRoleName(roleName);
+				if (groupId != null) 
+					bean.setGroupId(groupId);
+				else 
+					bean.setRoleId(roleId);
 			}
 		}
 		
@@ -255,27 +266,26 @@ public class PortalUtil extends TableUtil {
 	}
 
 	// Get Portlet-Roles
-	public ArrayList<PortletRoleBean> getPortletRoles(String roleName, Long portletId) throws SQLException {
+	public List<PortletRoleExtBean> getPortletRoles(String roleName, Long portletId) throws SQLException {
 		String filename = (roleName != null) ? "getPortletRolesByRole.sql" : "getPortletRolesByPortlet.sql";
 		String statement = getSQLFile(filename);
 		statement = applyParameters(statement, roleName, portletId);
-		return execQuery(statement, ArrayList.class, PortletRoleBean.class);
+		return execQuery(statement, ArrayList.class, PortletRoleExtBean.class);
 	}
 	
 	// Save Portlet-Roles
-	public void savePortletRoles(ArrayList<PortletRoleBean> beans, String roleName, Long portletId) throws SQLException {
-		ArrayList<PortletRoleBean> deletes = new ArrayList<PortletRoleBean>();
-		ArrayList<PortletRoleBean> inserts = new ArrayList<PortletRoleBean>();
+	public void savePortletRoles(List<PortletRoleExtBean> beans, Long roleId, Long portletId) throws SQLException {
+		List<PortletRoleExtBean> deletes = new ArrayList<>();
+		List<PortletRoleExtBean> inserts = new ArrayList<>();
 		
-		for (int i = 0; i < beans.size(); i++) {
-			PortletRoleBean bean = beans.get(i);
-			Object key = (roleName != null) ? bean.getRoleName() : bean.getPortletId();
+		for (PortletRoleExtBean bean : beans) {
+			Object key = (roleId != null) ? bean.getRoleId() : bean.getPortletId();
 			
 			if ((key != null) && (bean.getCreatedDts() == null))
 				inserts.add(bean);
 			else if ((key == null) && (bean.getCreatedDts() != null)) { 
 				deletes.add(bean);
-				if (roleName != null) bean.setRoleName(roleName);
+				if (roleId != null) bean.setRoleId(roleId);
 				else bean.setPortletId(portletId);
 			}
 		}
@@ -285,13 +295,10 @@ public class PortalUtil extends TableUtil {
 	}
 	
 	/* Desktop Menu (Home Page) Support */
-	public ArrayList<DesktopBean> getAvailableDesktops(String userid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
+	public List<DesktopExtBean> getAvailableDesktops(Long userId) throws SQLException {
         String statement = getSQLFile("getAvailableDesktops.sql"); 
-		statement = applyParameters(statement, _domain, _userid);
-		return execQuery(statement, ArrayList.class, DesktopBean.class);
+		statement = applyParameters(statement, userId);
+		return execQuery(statement, ArrayList.class, DesktopExtBean.class);
 	}
 	
 	// Dec[rement] Desktop Links
@@ -329,26 +336,23 @@ public class PortalUtil extends TableUtil {
 	}
 	
 	// Get Links
-	public ArrayList<LinkBean> getLinks(String userid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
+	public List<LinkBean> getLinks(Long userId) throws SQLException {
 		String statement = getSQLFile("getLinks.sql");
-		statement = applyParameters(statement, userid, _domain, _userid);
+		statement = applyParameters(statement, userId);
 		return execQuery(statement, ArrayList.class, LinkBean.class);
 	}
 	
 	// Get Link-Roles
-	public ArrayList<LinkRoleBean> getLinkRoles(Long linkId) throws SQLException {
+	public List<LinkRoleBean> getLinkRoles(Long linkId) throws SQLException {
 		String statement = getSQLFile("getLinkRoles.sql");
 		statement = applyParameters(statement, linkId);
 		return execQuery(statement, ArrayList.class, LinkRoleBean.class);
 	}
 	
 	// Save Link-Roles
-	public void saveLinkRoles(ArrayList<LinkRoleBean> beans, Long linkId) throws SQLException {
-		ArrayList<LinkRoleBean> deletes = new ArrayList<LinkRoleBean>();
-		ArrayList<LinkRoleBean> inserts = new ArrayList<LinkRoleBean>();
+	public void saveLinkRoles(List<LinkRoleBean> beans, Long linkId) throws SQLException {
+		List<LinkRoleBean> deletes = new ArrayList<>();
+		List<LinkRoleBean> inserts = new ArrayList<>();
 		
 		for (int i = 0; i < beans.size(); i++) {
 			LinkRoleBean bean = beans.get(i);
@@ -366,6 +370,43 @@ public class PortalUtil extends TableUtil {
 		if (inserts.size() > 0) save(inserts);
 	}
 	
+	/**
+	 * Get the userId for the given entered domainUsername.  The domainUsername assumed
+	 * by this method is that entered by the user in the Login dialog.  This can be a 
+	 * username with or without a domain name (without assumes the "default" domain), 
+	 * or an alias.<br/>
+	 * <br/>
+	 * Order of operation:<br/>
+	 * 1 - Check for matching alias<br/>
+	 * 2 - If missing domain, assume "default" domain<br/>
+	 * 3 - Check for matching username/domain combination.
+	 * @param username
+	 * @return
+	 */
+	public Long getUserId(String domainUsername) throws SQLException {
+		String statement = """
+				SELECT user_id
+				  FROM user
+				 WHERE alias = {1}
+				""";
+		statement = applyParameters(statement, domainUsername);
+		Long userId = execQuery(statement, Long.class);
+		if (userId != null)
+			return userId;
+		String username = AuthenticationUtil.getUsername(domainUsername);
+		String domainName = AuthenticationUtil.getDomainName(domainUsername);
+		statement = """
+				SELECT u.user_id
+				  FROM user u
+				  JOIN domain d
+				    ON d.domain_id = u.domain_id
+				 WHERE u.username = {1}
+				   AND d.domain_name = {2}
+				""";
+		statement = applyParameters(statement, username, domainName);
+		return execQuery(statement, Long.class);
+	}
+	
 	public Long getDomainId(String domainName) throws SQLException {
 		String statement = "SELECT domain_id FROM domain WHERE domain_name = {1}";
 		statement = applyParameters(statement, domainName);
@@ -378,21 +419,21 @@ public class PortalUtil extends TableUtil {
 		return execQuery(statement, String.class);
 	}
 	
-	public LinkedHashMap<String,String> getDomains() throws SQLException {
+	public Map<String,String> getDomains() throws SQLException {
 		String statement = "SELECT domain_id, domain_name FROM domain";
 		return execQuery(statement, LinkedHashMap.class);
 	}
 	
-	public LinkedHashMap<String,String> getRoles() throws SQLException {
+	public Map<String,String> getRoles() throws SQLException {
 		String statement = "SELECT role_name, role_name FROM role ORDER BY role_name";
 		return execQuery(statement, LinkedHashMap.class);
 	}
 	
-	public LinkedHashMap<String,String> getThemes() throws SQLException {
+	public Map<String,String> getThemes() throws SQLException {
 		return getThemes(null);
 	}
 	
-	public LinkedHashMap<String,String> getThemes(Long excludeThemeId) throws SQLException {
+	public Map<String,String> getThemes(Long excludeThemeId) throws SQLException {
 		String statement = "SELECT theme_id, theme_name FROM theme";
 		if (excludeThemeId != null)
 			statement += applyParameters(" WHERE theme_id != {1}", excludeThemeId);
@@ -405,47 +446,92 @@ public class PortalUtil extends TableUtil {
 		execUpdate(statement);
 	}
 	
-	public HashMap<String,String> getPasswordHistory(String userid, Long domainId) throws SQLException {
-		String statement = "SELECT password, sequence FROM password_history WHERE userid = {1} AND domain_id = {2}";
-		statement = applyParameters(statement, userid, domainId);
+	public Map<String,String> getPasswordHistory(Long userId) throws SQLException {
+		String statement = "SELECT password, password_history_id FROM password_history WHERE user_id = {1}";
+		statement = applyParameters(statement, userId);
 		return execQuery(statement, LinkedHashMap.class);
 	}
 	
-	public void updatePasswordHistory(String userid, Long domainId, String[] history) throws SQLException {
-		String[] statements = new String[history.length + 1];
-		statements[0] = "DELETE FROM password_history WHERE userid = {1} AND domain_id = {2}";
-		statements[0] = applyParameters(statements[0], userid, domainId);
-		for (int i = 1; i <= history.length; i++) {
-			if (history[i - 1] == null) continue;
-			statements[i] = "INSERT INTO password_history (userid, domain_id, password, sequence) VALUES ({1}, {2}, {3}, {4})";
-			statements[i] = applyParameters(statements[i], userid, domainId, history[i - 1], i);
-		}
+	/**
+	 * Update password history by adding the new password, and deleting older passwords.  The most
+	 * recent x messages are retained, where x = count.
+	 * @param userId
+	 * @param newPassword
+	 * @param count
+	 * @throws SQLException
+	 */
+	public void updatePasswordHistory(Long userId, String newPassword, int count) throws SQLException {
+		String[] statements = {
+			applyParameters("""
+			DELETE FROM password_history
+			 WHERE user_id = {1}
+			   AND password_history_id <
+			       (SELECT MIN(password_history_id)
+					  FROM (SELECT password_history_id
+							  FROM (SELECT password_history_id
+									  FROM password_history
+									 WHERE user_id = {1}
+									 ORDER BY password_history_id DESC) x
+							 LIMIT {2}) y)
+			""", userId, count - 1),
+			applyParameters("""
+			INSERT INTO password_history
+			   (user_id, password, created_by, created_dts)
+			VALUES
+			   ({1}, {2},  
+			    (SELECT CONCAT(u.username, '@', d.domain_name)
+			       FROM user u
+			       JOIN domain d
+			         ON d.domain_id = u.domain_id
+			      WHERE u.user_id = {1}),
+			    NOW())
+			""", userId, newPassword)
+		};
 		execUpdate(statements);
 	}
 	
-	public String getValidationCode(String userid) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
-		String statement = "SELECT validation_code " +
-				             "FROM validation_code " +
-				            "WHERE userid = {1} " +
-				              "AND domain_id = {2} " +
-				              "AND expire_dts > NOW()";
-		statement = applyParameters(statement, _userid, getDomainId(_domain));
+	/**
+	 * Get the most recent validation code for the userId.  This means that even if an older
+	 * validation code has not yet expired, it is invalid because it is not the latest.
+	 * @param userId
+	 * @return
+	 * @throws SQLException
+	 */
+	public String getValidationCode(Long userId) throws SQLException {
+		String statement = """
+				SELECT validation_code
+				  FROM validation_code
+				 WHERE user_id = {1}
+				   AND expire_dts > NOW()
+				   AND validation_code_id =
+				       (SELECT MAX(validation_code_id)
+				          FROM validation_code
+				         WHERE user_id = {1})
+				""";
+		statement = applyParameters(statement, userId);
 		return execQuery(statement, String.class);		
 	}
 	
-	public void updateValidationCode(String userid, String validationCode) throws SQLException {
-		int dPos = userid.indexOf("@");
-        String _domain = dPos < 0 ? "default" : userid.substring(dPos + 1);
-        String _userid = dPos < 0 ? userid : userid.substring(0, dPos);
+	/**
+	 * Insert a new validation code for the specified userId, while also deleting any expired codes.
+	 * @param userId
+	 * @param validationCode
+	 * @throws SQLException
+	 */
+	public void updateValidationCode(Long userId, String validationCode) throws SQLException {
 		String[] statements = {
-			"DELETE FROM validation_code WHERE expire_dts < NOW()",
-			"INSERT INTO validation_code (userid, domain_id, validation_code, expire_dts) " +
-			"VALUES ({1}, {2}, {3}, DATE_ADD(NOW(), INTERVAL 5 MINUTE))"
+			"""
+			DELETE FROM validation_code 
+			 WHERE expire_dts < NOW()
+			""",
+			"""
+			INSERT INTO validation_code 
+			   (user_id, validation_code, expire_dts, created_by, created_dts) 
+			VALUES 
+			   ({1}, {2}, DATE_ADD(NOW(), INTERVAL 5 MINUTE), '[SYSTEM]', NOW())
+			"""
 		};
-		statements[1] = applyParameters(statements[1], _userid, getDomainId(_domain), validationCode);
+		statements[1] = applyParameters(statements[1], userId, validationCode);
 		execUpdate(statements);
 	}
 	
@@ -458,7 +544,7 @@ public class PortalUtil extends TableUtil {
 		return Data.nvl(result).equals("Y");
 	}
 	
-	public LinkedHashMap<String,String> getGroups(Long domainId, String userid) throws SQLException {
+	public Map<String,String> getGroups(Long domainId, String userid) throws SQLException {
 		String statement = null;
 		if (userid == null) {
 			statement = "SELECT group_id, CONCAT(REPEAT('- ', LENGTH(TRIM(lineage)) - LENGTH(TRIM(REPLACE(lineage, ' ', '')))), group_name) AS group_name " +
@@ -478,7 +564,7 @@ public class PortalUtil extends TableUtil {
 		return execQuery(statement, LinkedHashMap.class);
 	}
 	
-	public LinkedHashMap<String,String> getNewsGroups(Long domainId, String userid) throws SQLException {
+	public Map<String,String> getNewsGroups(Long domainId, String userid) throws SQLException {
 		String statement = getSQLFile("getNewsGroups.sql");
 		statement = applyParameters(statement, userid, domainId, userid);
 		return execQuery(statement, LinkedHashMap.class);

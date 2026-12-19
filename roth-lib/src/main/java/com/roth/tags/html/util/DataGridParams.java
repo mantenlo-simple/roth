@@ -230,7 +230,7 @@ public class DataGridParams implements Serializable {
 		this.hashCode = hashCode;
 		doSort = false; 
 		return result; 
-	} 
+	}
 
 	public void setHashCode(int hashCode) { this.hashCode = hashCode; }
 
@@ -275,7 +275,7 @@ public class DataGridParams implements Serializable {
 					if (s[0].equals(columnName)) return s[1];
 				}
 		}
-		catch (Exception e) { Log.logException(e, "<unavailable>"); /* Eat it, but print error. */ }
+		catch (Exception e) { Log.logException(e, null); /* Eat it, but print error. */ }
 		return defaultValue;
 	}
 
@@ -326,7 +326,7 @@ public class DataGridParams implements Serializable {
 				b = orderMap.get(invokeMethod(arg1, method, null));
 			} 
 			catch (Exception e) { 
-				Log.logError("--> DataGridParams Error: PComparator unable to invoke method \"" + method + "\" in class \"" + arg0.getClass().getSimpleName() + "\".", "<unavailable>", e); 
+				Log.logError("--> DataGridParams Error: PComparator unable to invoke method \"" + method + "\" in class \"" + arg0.getClass().getSimpleName() + "\".", null, e); 
 			}
 			
 			int result = 0;

@@ -22,24 +22,10 @@ limitations under the License.
 
 <r:form action="/Theme/save" method="AJAX" autoComplete="off" 
         onAjax="Roth.ajax.htmlCallback(request, 'themelist', function() { 
-                    Roth.ajax.htmlAction('editthemeListTable_content', contextRoot + '/Theme/edit', 'themeName=' + _$v('themeName'), null, null, function() {
-	                    var mixedMode = {
-	                        name: 'htmlmixed',
-	                        scriptTypes: [{matches: /\/x-handlebars-template|\/x-mustache/i, mode: null},
-	                                      {matches: /(text|application)\/(x-)?vb(a|script)/i, mode: 'vbscript'}]
-	                    };
-	                    editorc = CodeMirror.fromTextArea(_$('copyrightName'), {mode: mixedMode, tabMode: 'indent', lineNumbers: true});
-	                    editorc.setSize('100%', '4em');
-	                    editorc.refresh();
-	                    editorh = CodeMirror.fromTextArea(_$('customHtml'), {mode: mixedMode, tabMode: 'indent', lineNumbers: true});
-	                    //editorh.setSize(966, 304); 
-                    }); 
-                })" 
-        onSubmit="editorc.save(); 
-                  editorh.save();
-                  Roth.getDialog('wait').wait('Please wait while your changes are saved...');">
+                    Roth.ajax.htmlAction('editthemeListTable_content', contextRoot + '/Theme/edit', 'themeName=' + _$v('themeName'));
+                })">
     <c:set var="params">themeId=${requestScope.theme.themeId}&themeName=${requestScope.theme.themeName}</c:set>
-    <r:tabset onSelect="editorc.refresh(); editorh.refresh();">
+    <r:tabset>
         <r:option caption="Theme" value="" pageId="themedata" iconName="paint-brush" selected="true"/>
         <r:option caption="HTML" value="" pageId="headhtml" iconName="code"/>
         <%-- <r:option caption="Footer" value="" pageId="foothtml" iconName="new" overlayName="down"/> --%>
@@ -54,12 +40,25 @@ limitations under the License.
     </c:if>
     
     <div id="themedata">
-	    <r:textBox label="Theme Name" id="themeName" dataSource="requestScope.theme.themeName" required="true" width="${rf:mobile(pageContext) ? '100%' : '13em'}"/>
+	    <r:textBox label="Theme Name" id="themeName" dataSource="requestScope.theme.themeName" required="true" width="${rf:mobile(pageContext) ? '100%' : '16em'}"/>
 	    <c:if test="${rf:mobile(pageContext)}">
 			<r:break/>
 		</c:if>
-	    <r:select label="Mobile Theme" id="mobileThemeId" dataSource="requestScope.theme.mobileThemeId" optionsDataSource="${requestScope.themes}" nullable="true" width="${rf:mobile(pageContext) ? '100%' : '13em'}"
+	    <r:select label="Mobile Theme" id="mobileThemeId" dataSource="requestScope.theme.mobileThemeId" optionsDataSource="${requestScope.themes}" nullable="true" width="${rf:mobile(pageContext) ? '100%' : '16em'}"
 	              title="A mobile theme is an alternate theme that will be used when rendering to mobile browsers.  Preferably a theme that has been designed using Responsive Web Design principles should be used here."/>
+	    <c:if test="${rf:mobile(pageContext)}">
+			<r:break/>
+		</c:if>
+	    <r:textBox label="Home URI" id="homeUri" dataSource="requestScope.theme.homeUri" width="${rf:mobile(pageContext) ? '100%' : '32em'}"
+                   title="This describes the URI to content that will show in the Home page when a user has not yet logged in."/>
+	    <c:if test="${rf:mobile(pageContext)}">
+			<r:break/>
+		</c:if>
+	    <r:select label="View Type" dataSource="requestScope.theme.homeUriViewType" width="${rf:mobile(pageContext) ? '100%' : '7.5em'}" 
+	              title="Inline loads the contents of the URI into the 'main_content' DIV tag; embedded script blocks are not automatically evaluated, but the content and host page share the same JavaScript scope.  Iframe loads the content of the URI in an Iframe; embedded script blocks are evaluated, but content and host page do not share the same scope.  Also, if the content of an Iframe is from a different host, most browsers will block JavaScript between content and host page as cross-site scripting.">
+	        <r:option caption="Inline" value="I"/>
+	        <r:option caption="Iframe" value="F"/>
+	    </r:select>
 	    <r:break/>
 	    <r:textArea label="CSS Includes (one URI per line)" title="Optional.  One or more URIs (one per line).  May be absolute or relative paths." 
 	                id="customCssUri" dataSource="requestScope.theme.customCssUri" width="${rf:mobile(pageContext) ? '100%' : '36.5em'}" style="height: 8.5em; white-space: pre;" maxLength="1024"/>
@@ -69,18 +68,10 @@ limitations under the License.
 	    <r:textArea label="JavaScript Includes (one URI per line)" title="Optional.  One or more URIs (one per line).  May be absolute or relative paths." 
 	                id="customJsUri" dataSource="requestScope.theme.customJsUri" width="${rf:mobile(pageContext) ? '100%' : '36.5em'}" style="height: 8.5em; white-space: pre;" maxLength="1024"/>
 	    <r:break/>
-        <r:textBox label="Home URI" id="homeUri" dataSource="requestScope.theme.homeUri" width="${rf:mobile(pageContext) ? '100%' : '26.5em'}"
-                   title="This describes the URI to content that will show in the Home page when a user has not yet logged in."/>
-	    <c:if test="${rf:mobile(pageContext)}">
-			<r:break/>
-		</c:if>
-	    <r:select label="View Type" dataSource="requestScope.theme.homeUriViewType" width="${rf:mobile(pageContext) ? '100%' : '6em'}" 
-	              title="Inline loads the contents of the URI into the 'main_content' DIV tag; embedded script blocks are not automatically evaluated, but the content and host page share the same JavaScript scope.  Iframe loads the content of the URI in an Iframe; embedded script blocks are evaluated, but content and host page do not share the same scope.  Also, if the content of an Iframe is from a different host, most browsers will block JavaScript between content and host page as cross-site scripting.">
-	        <r:option caption="Inline" value="I"/>
-	        <r:option caption="Iframe" value="F"/>
-	    </r:select>
-        <r:break/>
+	    <r:codeMirror id="copyrightName" label="Copyright Name" dataSource="requestScope.theme.copyrightName" language="html" width="100%" height="14em"/>
+	    <%--
         <r:textArea id="copyrightName" label="Copyright Name" dataSource="requestScope.theme.copyrightName" width="100%" style="height: 4em;"/>
+         --%>
         <%--
         <div class="jedt" style="margin-right: 0;">
             <div class="jlbl">Copyright Name</div>
@@ -89,6 +80,7 @@ limitations under the License.
          --%>
         
         <div class="jbreak" style="height: 8px;"></div>
+        <%-- 
         <c:set var="onSave">
             editorh.save();
             if ((_$v('customHtml').trim() != '') && !_$v('customHtml').contains('<' + 'portletcontent/>')) {
@@ -97,11 +89,16 @@ limitations under the License.
             }
         </c:set>
 	    <r:button type="save" formSubmit="true" onClick="${onSave}"/>
+	     --%>
+	     <r:button type="save" formSubmit="true"/>
 	    <r:button type="close" onClick="Roth.getParentDialog(this).hide();"/>
     </div>
     
     <div id="headhtml" style="display: none;">
+    	<r:codeMirror id="customHtml" dataSource="requestScope.theme.customHtml" language="html" width="${rf:mobile(pageContext) ? '100%' : '73.5em'}" height="30em"/>
+    	<%--
     	<r:textArea id="customHtml" dataSource="requestScope.theme.customHtml" width="${rf:mobile(pageContext) ? '100%' : '73.5em'}" style="height: 20em;"/>
+    	--%
     	<%--
 	    <div class="jedt" style="margin-right: 0;">
 	        <div class="jlbl">Custom HTML</div>

@@ -41,7 +41,7 @@ public class JdbcModelTest {
 	
 	@BeforeAll
 	public static void begin() {
-		String logfilepath = "/development/roth-24-11-2025-08/workspace/roth-lib/reports/jdbctest.out";
+		String logfilepath = "/development/roth-24-11-2025-08/roth/roth-lib/reports/jdbctest.out";
 		try {
 			Files.deleteIfExists(Path.of(logfilepath));
 		}

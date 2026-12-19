@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.apache.tomcat.util.http.fileupload.FileItem;
@@ -129,6 +130,16 @@ public abstract class ActionServlet extends HttpServlet {
 	
 	private static final String FORWARD_RESPONSE_NOT_FOUND = "A forward or response named '%s' was not found.";
 	private static final String CLASS_DOES_NOT_MATCH = "Class found at the annotated reference '%s' does not match the defined class.";
+	
+	private static final ThreadLocal<RothPrincipal> PRINCIPAL = new ThreadLocal<>();
+	/**
+	 * As each request is processed, a thread-specific copy of the RothPrincipal (an extension of UserPrincipal) object is stored for
+	 * use anywhere in the thread.  This method returns that RothPrincipal object. 
+	 * @return
+	 */
+	public static RothPrincipal getThreadPrincipal() { 
+		return PRINCIPAL.get(); 
+	}
 	
 	// Annotations =================================================================================
 	/**
@@ -258,6 +269,16 @@ public abstract class ActionServlet extends HttpServlet {
 		}
 	}
 	
+	public record BeanRecord(String name, Object bean, String scope) { }
+	
+	public BeanRecord bean(String name, Object bean) {
+		return new BeanRecord(name, bean, null);
+	}
+	
+	public BeanRecord bean(String name, Object bean, String scope) {
+		return new BeanRecord(name, bean, scope);
+	}
+	
 	// ActionConnection ============================================================================
 	
 	/**
@@ -271,10 +292,12 @@ public abstract class ActionServlet extends HttpServlet {
 		//private static final String ArrayList = null;  // <-- What was this?
 		HttpServletRequest request; 
 		HttpServletResponse response;
-		String userName;
-		String userid;
-		String domainName;
-		Long domainId;
+		String username = null;
+		String firstName = null;
+		String fullName = null;
+		Long userId = null;
+		String domainName = null;
+		Long domainId = null;
 		SubPath subPath;
 		
 		public ActionConnection(HttpServletRequest request, HttpServletResponse response) {
@@ -284,23 +307,15 @@ public abstract class ActionServlet extends HttpServlet {
 			
 			Principal p = request.getUserPrincipal(); 
 			if (p != null) {
-				userName = p.getName();
+				username = p.getName();
 				if (p instanceof RothPrincipal cp) {
-					userid = cp.getUserid();
+					firstName = cp.getFirstName();
+					fullName = cp.getFullName();
+					userId = cp.getUserId();
 					domainName = cp.getDomainName();
 					domainId = cp.getDomainId();
+					username = cp.getUsername();
 				}
-				else {
-					userid = null;
-					domainName = null;
-					domainId = null;
-				}
-			}
-			else {
-				userName = null;
-				userid = null;
-				domainName = null;
-				domainId = null;
 			}
 			
 			subPath = new SubPath(request);
@@ -311,16 +326,27 @@ public abstract class ActionServlet extends HttpServlet {
 		public HttpSession getSession() { return request.getSession(); }
 		public ServletContext getContext() { return request.getServletContext(); }
 		public SubPath getSubPath() { return subPath; }
+		
 		/**
-		 * This is a shortcut for getRequest.getUserPrincipal().getName();  This is the userid and domainName in the form: "userid@domainName".
+		 * This is a shortcut for getRequest.getUserPrincipal().getFirstName();  This is the first name from the user's full name..
 		 * @return
 		 */
-		public String getUserName() { return userName; }
+		public String getFirstName() { return firstName; }
+		/**
+		 * This is a shortcut for getRequest.getUserPrincipal().getFullName();  This is the user's full name.
+		 * @return
+		 */
+		public String getFullName() { return fullName; }
+		/**
+		 * This is a shortcut for getRequest.getUserPrincipal().getName();  This is the username and domainName in the form: "userid@domainName".
+		 * @return
+		 */
+		public String getUsername() { return username; }
 		/**
 		 * This returns the userid of the user;
 		 * @return
 		 */
-		public String getUserid() { return userid; }
+		public Long getUserId() { return userId; }
 		/**
 		 * This returns the domain of the user.  If the user logged in without a domain, then the domain is implied to be "default".
 		 * @return
@@ -331,6 +357,11 @@ public abstract class ActionServlet extends HttpServlet {
 		 * @return
 		 */
 		public Long getDomainId() { return domainId; }
+		/**
+		 * This returns the full domain
+		 * @return
+		 */
+		public String getDomainUsername() { return domainName != null ? "%s@%s".formatted(username, domainName) : username != null ? username : null; }
 		/**
 		 * This is a shortcut for getRequest().isUserInRole(String name);
 		 * Returns true if the user has any of the roles.
@@ -371,7 +402,7 @@ public abstract class ActionServlet extends HttpServlet {
 					for (FileItem item : getCachedMultiPartForm(request))
 						paramKeys.add(item.getFieldName());
 				}
-				catch (Exception e) { Log.logException(e, getUserName()); }
+				catch (Exception e) { Log.logException(e, getDomainUsername()); }
 			return paramKeys.toArray(new String[paramKeys.size()]);
 		}
 		/**
@@ -422,7 +453,7 @@ public abstract class ActionServlet extends HttpServlet {
 	        for (FileItem item : formItems)
 	        	if (!item.isFormField() && item.getFieldName().equals(name))
 	        		try { return item.getInputStream().readAllBytes(); }
-	        		catch (IOException e) { Log.logException(e, this.getUserName()); }
+	        		catch (IOException e) { Log.logException(e, this.getDomainUsername()); }
 	        return new byte[0];
 		}
 		/**
@@ -455,7 +486,7 @@ public abstract class ActionServlet extends HttpServlet {
 		 */
 		@SuppressWarnings("unchecked")
 		public List<FileItem> getFiles(int maxSize) {
-			Log.logDebug("" + maxSize, userid, "getFiles"); // Should do something with this someday.
+			Log.logDebug("" + maxSize, getDomainUsername(), "getFiles"); // Should do something with this someday.
 			return (List<FileItem>)request.getAttribute(ACTION_SERVLET_FILES);
 		}
 		
@@ -516,6 +547,23 @@ public abstract class ActionServlet extends HttpServlet {
 		/**
 		 * Translate JSON to an atomic class (e.g. String, Long, etc.), POJO, or array. 
 		 * @param <T>
+		 * @param name - the name of the incoming parameter that contains the JSON string.
+		 * @param beanClass
+		 * @return
+		 * @throws IOException
+		 * @throws InstantiationException
+		 * @throws IllegalAccessException
+		 * @throws InvocationTargetException
+		 * @throws NoSuchMethodException
+		 */
+		public <T> T getJson(String name, Class<T> beanClass) throws IOException, InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
+			String json = getString(name);
+			return JsonUtil.jsonToObj(json, beanClass);
+		}
+		
+		/**
+		 * Translate JSON to an atomic class (e.g. String, Long, etc.), POJO, or array. 
+		 * @param <T>
 		 * @param beanClass
 		 * @return
 		 * @throws IOException
@@ -562,6 +610,158 @@ public abstract class ActionServlet extends HttpServlet {
 		public <T> T getJson(Class<T> beanClass, Class<?> keyClass, Class<?> valueClass) throws IOException, InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
 			String json = getJson();
 			return JsonUtil.jsonToObj(json, beanClass, keyClass, valueClass);
+		}
+		
+		/**
+		 * Get the bean at the specified index.  This is in reference to a @Bean annotation found on the calling method.
+		 * If the object found does not match the return type, a ClassCastException will occur.  If the index is invalid
+		 * an IndexOutOfBounds exception will occur.
+		 * @param <T>
+		 * @param beanIndex
+		 * @return
+		 */
+		public <T> T getBean(int beanIndex) {
+			Method caller = getCallerMethod();
+			Post post = caller.getAnnotation(Post.class);
+			if (post != null && post.beans().length > beanIndex) {
+				Bean bean = post.beans()[beanIndex];
+				return getBean(bean.name(), bean.scope());
+			}
+			if (post == null)
+				throw new IllegalStateException("No @Post annotation was found on the calling method.");
+			else
+				throw new IndexOutOfBoundsException("The specified index %d is not found.".formatted(beanIndex));
+		}
+		
+		/**
+		 * Returns the bean from the request scope.  If the object found does not match the return type, a ClassCastException will occur.
+		 * @param <T>
+		 * @param name
+		 * @return
+		 */
+		public <T> T getBean(String name) {
+			return getBean(name, REQUEST);
+		}
+		
+		/**
+		 * Returns the bean from the specified scope.  If the object found does not match the return type, a ClassCastException will occur.
+		 * @param <T>
+		 * @param name
+		 * @param scope
+		 * @return
+		 */
+		@SuppressWarnings("unchecked")
+		public <T> T getBean(String name, String scope) {
+			Object object = switch(Data.nvl(scope, REQUEST)) {
+			case REQUEST -> request.getAttribute(name);
+			case SESSION -> request.getSession().getAttribute(name);
+			case CONTEXT, APPLICATION -> request.getServletContext().getAttribute(name);
+			default -> throw new IllegalArgumentException("The specified scope %s is not valid.".formatted(scope));
+			};
+			return (T)object;
+		}
+		
+		private static Method getCallerMethod() {
+	        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+	            .walk(stream -> stream
+	                .skip(2) // Skip getCallerMethod and the immediate targetMethod
+	                .findFirst()
+	                .map(frame -> {
+	                    Class<?> clazz = frame.getDeclaringClass();
+	                    String name = frame.getMethodName();
+	                    
+	                    return Arrays.stream(clazz.getDeclaredMethods())
+	                        .filter(m -> m.getName().equals(name))
+	                        .filter(m -> m.getReturnType() == String.class)
+	                        .filter(m -> m.getParameterCount() == 1)
+	                        .filter(m -> m.getParameterTypes()[0] == ActionConnection.class)
+	                        .findFirst()
+	                        .orElse(null);
+	                })
+	                .orElse(null));
+	    }
+		
+		/**
+		 * Places an object on the request scope.<br/>
+		 * This is equivalent to <code style="color: blue;">conn.getRequest().setAttribute(name, bean);</code>
+		 * @param bean
+		 * @param name
+		 * @param conn
+		 */
+		public void putBean(String name, Object bean) {
+			putBean(name, bean, REQUEST);
+		}
+		
+		/**
+		 * Places an object on the specified scope.<br/>
+		 * This is equivalent to:<br/>
+		 * - if scope = REQUEST then <code style="color: blue;">conn.getRequest().setAttribute(name, bean);</code><br/>
+		 * - if scope = SESSION then <code style="color: blue;">conn.getRequest().getSession().setAttribute(name, bean);</code><br/>
+		 * - if scope = APPLICATION or CONTEXT then<br/>
+		 * &nbsp; <code style="color: blue;">conn.getRequest().getServletContext().setAttribute(name, bean);</code>
+		 * @param bean
+		 * @param name
+		 * @param scope
+		 */
+		public void putBean(String name, Object bean, String scope) {
+			putBean(name, bean, scope, request);
+		}
+		
+		/**
+		 * Put a list of beans on the "request" scope.
+		 * If any of the beans define their own scope, that scope will override the default for that bean.<br/>
+		 * <code>
+		 * <pre>
+		 * putBeans(
+		 *     bean(customerList, "customers"),
+		 *     bean(vendorList, "vendors"),
+		 *     bean(supplierList, "suppliers")
+		 * );
+		 * </pre>
+		 * </code>
+		 * @param beans
+		 */
+		public void putBeans(BeanRecord ... beans) {
+			putBeans(REQUEST, beans);
+		}
+		
+		/**
+		 * Put a list of beans on the defined scope.  If scope is null, it will default to "request".
+		 * If any of the beans define their own scope, that scope will override the default for that bean.<br/>
+		 * <code>
+		 * <pre>
+		 * putBeans(
+		 *     SESSION,
+		 *     bean(customerList, "customers"),
+		 *     bean(vendorList, "vendors"),
+		 *     bean(supplierList, "suppliers")
+		 * );
+		 * </pre>
+		 * </code>
+		 * @param scope
+		 * @param beans
+		 */
+		public void putBeans(String scope, BeanRecord ... beans) {
+			for (BeanRecord bean : beans)
+				putBean(bean.name, bean.bean, Data.nvl(bean.scope, scope, REQUEST));
+		}
+		
+		/**
+		 * Adds the bean to scope attributes using the name and scope 
+		 * specified by the postToBean annotation object.   
+		 * @param obj the bean
+		 * @param bean the annotation object that defines the name and scope of the bean
+		 * @param request the request object through which the scope attributes are accessed
+		 */
+		private static void putBean(String name, Object obj, String scope, HttpServletRequest request) {
+			if (REQUEST.equalsIgnoreCase(scope))
+				request.setAttribute(name, obj);
+			else if (SESSION.equalsIgnoreCase(scope))
+				request.getSession().setAttribute(name, obj);
+			else if (APPLICATION.equalsIgnoreCase(scope) || CONTEXT.equalsIgnoreCase(scope))
+				request.getSession().getServletContext().setAttribute(name, obj);
+			else
+				throw new IllegalArgumentException("Illegal scope value %s provided.  Valid values include 'request', 'session', 'application', or 'context'.");
 		}
 		
 		/**
@@ -612,7 +812,7 @@ public abstract class ActionServlet extends HttpServlet {
 		public void printJson(Object object) {
 			try { printJson(JsonUtil.objToJson(object)); }
 			catch (Exception e) {
-				Log.logException(e, userid);
+				Log.logException(e, getDomainUsername());
 				print("'Invalid JSON conversion.  See logs.'"); 
 			}
 		}
@@ -771,30 +971,75 @@ public abstract class ActionServlet extends HttpServlet {
 		return formats;
 	}
 	
+	public interface ThrowingConsumer<T, E extends Exception> {
+	    void accept(T t) throws E;
+	}
+	
+	static <T> Consumer<T> throwingConsumerWrapper(ThrowingConsumer<T, Exception> throwingConsumer) {
+		return i -> {
+			try {
+				throwingConsumer.accept(i);
+			} catch (Exception ex) {
+				throw new RuntimeException(ex);
+			}
+		};
+	}
+	
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		handleRequest(GET, request, response);
+		doHandle(GET, request, response);
 	}
 	
 	@Override
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		handleRequest(POST, request, response);
+		doHandle(POST, request, response);
 	}
 	
 	@Override
 	protected void doPut(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		handleRequest(PUT, request, response);
+		doHandle(PUT, request, response);
 	}
 	
 	protected void doPatch(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		handleRequest(PATCH, request, response);
+		doHandle(PATCH, request, response);
 	}
 	
 	@Override
 	protected void doDelete(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		handleRequest(DELETE, request, response);
+		doHandle(DELETE, request, response);
 	}
 	
+	/**
+	 * Wraps the handleRequest method to provide for thread-specific access to the RothPrincipal object (the user info)
+	 * anywhere in the code without having to pass it..
+	 * @param httpMethod
+	 * @param request
+	 * @param response
+	 * @throws ServletException
+	 * @throws IOException
+	 */
+	protected void doHandle(String httpMethod, HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+		RothPrincipal user = (RothPrincipal)request.getUserPrincipal();
+		PRINCIPAL.set(user);
+		try { 
+			handleRequest(httpMethod, request, response);
+		}
+		finally {
+			PRINCIPAL.remove();
+		}
+	}	
+	
+	/**
+	 * Determines whether the user is authorized to access the action or servlet.
+	 * @param roles
+	 * @param methods
+	 * @param httpMethod
+	 * @param request
+	 * @param response
+	 * @param action
+	 * @return
+	 * @throws IOException
+	 */
 	protected boolean authorized(String[] roles, String[] methods, String httpMethod, HttpServletRequest request, HttpServletResponse response, String action) throws IOException {
 		boolean dbFound = true;
 		try { 
@@ -916,6 +1161,10 @@ public abstract class ActionServlet extends HttpServlet {
         return null;
 	}
 	
+	private static String getCsrfHeader(HttpServletRequest request) {
+		return request.getHeader(CSRF_TOKEN);
+	}
+	
 	private static String getCsrfParam(HttpServletRequest request) {
 		return request.getContentType().startsWith(FileUpload.MULTIPART) 
 			   ? getMultiPartParam(CSRF_TOKEN, request) 
@@ -932,7 +1181,7 @@ public abstract class ActionServlet extends HttpServlet {
 		Cookie requestXsrf = request.getUserPrincipal() == null ? null : findCookie(XSRF_TOKEN, request);
 		Log.logDebug("Request XSRF: " + (requestXsrf == null ? "null" : requestXsrf.getValue()), null, PROCESS_XSRF);
 		if (Data.in(httpMethod, new String[] {POST, PUT, PATCH, DELETE}) && requestXsrf != null 
-				&& !compareXsrfTokens(sessionXsrf, requestXsrf, getCsrfParam(request))) { 
+				&& !compareXsrfTokens(sessionXsrf, requestXsrf, Data.nvl(getCsrfParam(request), getCsrfHeader(request), "INVALIDTOKEN"))) { 
 				Log.logError("[ActionServlet.handleRequest] ERROR: XSRF-TOKEN failure.\n    Request URI: " + request.getRequestURI() + "\n    Request Method: " + httpMethod + "\n    Responded with 400.", null, new Exception("XSRF-TOKEN failure."));
 				response.sendError(400);
 				return false;
@@ -1092,11 +1341,11 @@ public abstract class ActionServlet extends HttpServlet {
 	 * @throws IOException
 	 */
 	protected void handleRequest(String httpMethod, HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+		RothPrincipal user = (RothPrincipal)request.getUserPrincipal();
 		response.setCharacterEncoding("UTF-8");
 		response.setHeader("X-Frame-Options", "DENY");
 		checkFormats(request);
 		Object sslId = request.getAttribute("jakarta.servlet.request.ssl_session_id");
-		RothPrincipal user = (RothPrincipal)request.getUserPrincipal();
 		if (user != null && user.getSslId() == null)
 			user.setSslId(Data.obj2Str(sslId));
 		
@@ -1126,10 +1375,11 @@ public abstract class ActionServlet extends HttpServlet {
 	    
 		/* -- GET METHOD -- */
 		// Find the method for actionName.
-		String userid = new ActionConnection(request, response).getUserName();
+	    ActionConnection conn = new ActionConnection(request, response);
+	    // TODO: Review this // Long userId = conn.getUserId();
 		Object inv = this;
 		String methodName = actionName;
-		Method method = getActionMethod(methodName, response, userid);
+		Method method = getActionMethod(methodName, response, conn.getDomainUsername());
 		
 		/* -- GET ACTION ANNOTATION -- */
 		// If a method is found, find the Action annotation for it.
@@ -1141,14 +1391,18 @@ public abstract class ActionServlet extends HttpServlet {
 		// See if there is any security on this method.
 		MethodSecurity security = method.getAnnotation(MethodSecurity.class);
 		if ((request.getUserPrincipal() == null) && (request.getParameter("a_action") != null) && request.getParameter("a_action").equals("login")) {
-			try { request.login(request.getParameter("a_username"), request.getParameter("a_password")); }
-			catch (Exception e ) { Log.logError("[ActionServlet.handleRequest] WARNING: Authorization failed for username '" + request.getParameter("a_username") + "' and password '" + request.getParameter("a_password") + "'.", userid, e); }
+			try { 
+				request.login(request.getParameter("a_username"), request.getParameter("a_password"));
+			}
+			catch (Exception e ) { 
+				Log.logError("[ActionServlet.handleRequest] WARNING: Authorization failed for username '" + request.getParameter("a_username") + "' and password '" + request.getParameter("a_password") + "'.", conn.getDomainUsername(), e); 
+			}
 		}
 		// If security exists, evaluate it.
 		if ((security != null) && !authorized(security.roles(), security.methods(), httpMethod, request, response, methodName)) 
 			return;
 
-		ActionConnection conn = new ActionConnection(request, response); 
+		// TODO: Review this // ActionConnection conn = new ActionConnection(request, response); 
 		
 		/* -- GET POST ANNOTATION -- */
 		// If an Action annotation is found, find a Post annotation for the method, if one exists.
@@ -1156,7 +1410,7 @@ public abstract class ActionServlet extends HttpServlet {
 		// If a Post annotation is found, bind post data to the specified bean(s).
 		if (post != null) 
 			try { doBind(post, conn); }
-			catch (Exception e) { Log.logException(e, userid); }
+			catch (Exception e) { Log.logException(e, conn.getDomainUsername()); }
 		
 		/* -- EXECUTE ACTION & FORWARD -- */
 		try { 
@@ -1453,7 +1707,7 @@ public abstract class ActionServlet extends HttpServlet {
 		}
 		conn.getRequest().setAttribute("_ActionServlet.PostErrorCount", errorCount);
 		if (errorCount > 0) 
-			Log.logError(errors.toString() + "    ", Data.nvl(getUserName(conn), ANONYMOUS), null);
+			Log.logError(errors.toString() + "    ", Data.nvl(conn.getDomainUsername(), ANONYMOUS), null);
 	}
 	
 	/**
@@ -1482,7 +1736,8 @@ public abstract class ActionServlet extends HttpServlet {
 		String name = (p < 0) ? refs[0] : refs[0].substring(0, p);
 		String index = (p < 0) ? null : refs[0].substring(p + 1, refs[0].indexOf("]")).replace("\"", "").replace("'", "");
 		// Get the declared methods, so that we can search for getters and/or setters later.
-		Method[] methods = obj.getClass().getDeclaredMethods();
+		//Method[] methods = obj.getClass().getDeclaredMethods();
+		Method[] methods = obj.getClass().getMethods();
 		// Prepare evaluation variables.
 		boolean isArray = false;
 		boolean isList = false;
@@ -1534,7 +1789,8 @@ public abstract class ActionServlet extends HttpServlet {
 				throw new ParseException("Member identified by \"" + name + "\" in reference \"" + origref + "\" cannot be processed.", 0);
 			
 			// Get the methods from the new object.
-			methods = obj.getClass().getDeclaredMethods();
+			//methods = obj.getClass().getDeclaredMethods();
+			methods = obj.getClass().getMethods();
 		}
 		
 		// If this is the end of the object chain, then set the object...
@@ -1894,10 +2150,22 @@ public abstract class ActionServlet extends HttpServlet {
 		conn.getResponse().addCookie(new Cookie(name, value));
 	}
 	
+	@Deprecated(forRemoval = true, since = "7.0")
+	/**
+	 * This is deprecated, use conn.getDomainUsername() (e.g., "username@domain") or conn.getUsername() (e.g., "username") instead.
+	 * @param conn
+	 * @return
+	 */
 	protected static String getUserName(ActionConnection conn) {
 		return getUserName(conn.getRequest());
 	}
 	
+	@Deprecated(forRemoval = true, since = "7.0")
+	/**
+	 * This is deprecated, use conn.getDomainUsername() (e.g., "username@domain") or conn.getUsername() (e.g., "username") instead.
+	 * @param conn
+	 * @return
+	 */
 	private static String getUserName(HttpServletRequest request) {
         if (request.getUserPrincipal() == null) return null;
         return request.getUserPrincipal().getName();
@@ -1979,7 +2247,7 @@ public abstract class ActionServlet extends HttpServlet {
 	 * @return
 	 */
 	protected static String returnLogException(Exception e, ActionConnection conn, String returnValue, String returnMessage, boolean includeException) {
-		Log.logException(e, conn.getUserName());
+		Log.logException(e, conn.getDomainUsername());
 		conn.println(returnMessage == null ? e.getMessage() : returnMessage + (includeException ? e.getMessage() : ""));
 		return returnValue;
 	}
@@ -1996,7 +2264,7 @@ public abstract class ActionServlet extends HttpServlet {
 		if (!conn.getResponse().isCommitted())
 			conn.getResponse().reset();
 		conn.getResponse().setStatus(exception instanceof MalformedURLException ? 400 : 500);
-		Log.logException(exception, conn.getUserName(), actionName);
+		Log.logException(exception, conn.getDomainUsername(), actionName);
 		conn.println(exception.getMessage());
 	}
 }
