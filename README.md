@@ -6,22 +6,22 @@ Explanation of Projects
 -----------------------
 
 There are four projects in the framework:
-- **roth-lib** - The library (JAR) that provides the backend funcitonality of the framework.
+- **roth-lib** - The library (JAR) that provides the back-end functionality of the framework.
 - **Roth** - The application (WAR) that provides the front-end functionality of the framework and the configuration screens.  Note that you can use the library on its own with other frameworks, you will just miss out on some of the functionality.
-- **RothDeveloper** - An application (WAR) that provides a basic database interface to work with any defined datasources configured in the Tomcat connection pool.
+- **RothDeveloper** - An application (WAR) that provides a basic database interface to work with any defined data sources configured in the Tomcat connection pool.
 - **roth-deployment-package** - The parent project for building using Maven.
 
 Requirements
 ------------
 
-- JDK 21 or newer
+- JDK 25 or newer
 - Tomcat 11 or newer
 - A database (MySQL, Oracle, PostgreSQL, MS SQL Server, Informix, or DB/2)
 
 An open-source DB like MySQL or PostgreSQL is suggested, but if you want to pay for the others...
-Note that the database where Roth configuration and user management resides does not need to be the database where appliction data resides; it doesn't even have to be the same DBMS.
+Note that the database where Roth configuration and user management resides does not need to be the database where application data resides; it doesn't even have to be the same DBMS.
 
-While Roth has been successfully used by 2 international companies over the years, there is no warranty, implied or otherwise.  You are responsible for thouroughly testing your own code before pushing to a production environment.  I am open to hearing from any users of this framework, and welcome suggestions or code contributions.  The more use it gets, the better it gets (that's been how it has worked over the last 15 years).
+While Roth has been successfully used by 2 international companies over the years, there is no warranty, implied or otherwise.  You are responsible for thoroughly testing your own code before pushing to a production environment.  I am open to hearing from any users of this framework, and welcome suggestions or code contributions.  The more use it gets, the better it gets (that's been how it has worked over the last 16 years).
 
 Getting Started
 ---------------
@@ -89,6 +89,10 @@ Tomcat Configuration Notes (conf folder)
   - ```
     <Environment name="rothTemp" override="false" type="java.lang.String" value="${catalina.base}/tmp/"/>
     ```
+- Add the Roth data folder (make sure to also create the folder on the drive); this must be outside of the tomcat base folder, as the folder is for permanent data/file storage
+  - ```
+    <Environment name="rothData" override="false" type="java.lang.String" value="/path/to/rothdata/"/>
+    ```
 - For development environments, the cssCache should be false, but for production environments setting to true can help performance.  What is it?  Roth automatically transpiles SASS/SCSS into CSS at runtime.  Caching prevents it doing the transpile for every request (though to be honest, its fast even so).
   - ```
     <Environment name="cssCache" value="false" type="java.lang.Boolean" override="false"/>
@@ -99,156 +103,21 @@ Tomcat Configuration Notes (conf folder)
   - ```
     common.loader="${catalina.base}/lib","${catalina.base}/lib/*.jar","${catalina.home}/lib","${catalina.home}/lib/*.jar","${catalina.base}/lib.custom","${catalina.base}/lib.custom/*.jar"
     ```
-- Make sure to add any JARs that don't have tld files in them to the tomcat.util.scan.StandardJarScanFilter.jarsToSkip value
+- Excluding all jars is easier to make startup quicker.  You will need to use the jarsToScan below as a whitelist.
   - ```
     tomcat.util.scan.StandardJarScanFilter.jarsToSkip=\
-    annotations-api.jar,\
-    ant-junit*.jar,\
-    ant-launcher*.jar,\
-    ant*.jar,\
-    asm-*.jar,\
-    aspectj*.jar,\
-    bcel*.jar,\
-    biz.aQute.bnd*.jar,\
-    bootstrap.jar,\
-    catalina-ant.jar,\
-    catalina-ha.jar,\
-    catalina-ssi.jar,\
-    catalina-storeconfig.jar,\
-    catalina-tribes.jar,\
-    catalina.jar,\
-    cglib-*.jar,\
-    cobertura-*.jar,\
-    commons-beanutils*.jar,\
-    commons-codec*.jar,\
-    commons-collections*.jar,\
-    commons-compress*.jar,\
-    commons-daemon.jar,\
-    commons-dbcp*.jar,\
-    commons-digester*.jar,\
-    commons-fileupload*.jar,\
-    commons-httpclient*.jar,\
-    commons-io*.jar,\
-    commons-lang*.jar,\
-    commons-logging*.jar,\
-    commons-math*.jar,\
-    commons-pool*.jar,\
-    derby-*.jar,\
-    dom4j-*.jar,\
-    easymock-*.jar,\
-    ecj-*.jar,\
-    el-api.jar,\
-    geronimo-spec-jaxrpc*.jar,\
-    h2*.jar,\
-    ha-api-*.jar,\
-    hamcrest-*.jar,\
-    hibernate*.jar,\
-    httpclient*.jar,\
-    icu4j-*.jar,\
-    jakartaee-migration-*.jar,\
-    jasper-el.jar,\
-    jasper.jar,\
-    jaspic-api.jar,\
-    jaxb-*.jar,\
-    jaxen-*.jar,\
-    jaxws-rt-*.jar,\
-    jdom-*.jar,\
-    jetty-*.jar,\
-    jmx-tools.jar,\
-    jmx.jar,\
-    jsp-api.jar,\
-    jstl.jar,\
-    jta*.jar,\
-    junit-*.jar,\
-    junit.jar,\
-    log4j*.jar,\
-    mail*.jar,\
-    objenesis-*.jar,\
-    oraclepki.jar,\
-    org.hamcrest.core_*.jar,\
-    org.junit_*.jar,\
-    oro-*.jar,\
-    servlet-api-*.jar,\
-    servlet-api.jar,\
-    slf4j*.jar,\
-    taglibs-standard-spec-*.jar,\
-    tagsoup-*.jar,\
-    tomcat-api.jar,\
-    tomcat-coyote.jar,\
-    tomcat-dbcp.jar,\
-    tomcat-i18n-*.jar,\
-    tomcat-jdbc.jar,\
-    tomcat-jni.jar,\
-    tomcat-juli-adapters.jar,\
-    tomcat-juli.jar,\
-    tomcat-util-scan.jar,\
-    tomcat-util.jar,\
-    tomcat-websocket.jar,\
-    tools.jar,\
-    unboundid-ldapsdk-*.jar,\
-    websocket-api.jar,\
-    websocket-client-api.jar,\
-    wsdl4j*.jar,\
-    xercesImpl.jar,\
-    xml-apis.jar,\
-    xmlParserAPIs-*.jar,\
-    xmlParserAPIs.jar,\
-    xom-*.jar\
-    angus*.jar,\
-    aopalliance*.jar,\
-    avalon*.jar,\
-    bc*.jar,\
-    closure*.jar,\
-    commons-*.jar,\
-    error*.jar,\
-    fontbox-*.jar,\
-    fr.opensagres.*.jar,\
-    guava-*.jar,\
-    hk2*.jar,\
-    httpcore*.jar,\
-    itext-*.jar,\
-    jai-imageio-*.jar,\
-    jakarta.json-*.jar,\
-    jakarta.activation-*.jar,\
-    jakarta.mail-*.jar,\
-    jakarta.xml*.jar,\
-    jackson*.jar,\
-    jersey*.jar,\
-    jsoup-*-javadoc.jar,\
-    jsoup-*-sources.jar,\
-    jsoup-*.jar,\
-    jsr*.jar,\
-    junit-*.jar,\
-    listenable*.jar,\
-    mysql-connector*.jar,\
-    oci*.jar,\
-    ojdbc*.jar,\
-    osgi*.jar,\
-    owasp-java-html-sanitizer-*.jar,\
-    pdfbox-*.jar,\
-    pdfbox-tools-*.jar,\
-    poi-*.jar,\
-    poi-ooxml-*.jar,\
-    preflight-*.jar,\
-    protobuf*.jar,\
-    resilience4j*.jar,\
-    roth-lib-src.jar,\
-    tika-*.jar,\
-    vavr*.jar,\
-    xmlbeans-*.jar,\
-    xmpbox-*.jar,\
-    yasson-*.jar
+    *.jar
     ```
-- Make sure to include the following in the tomcat.util.scan.StandardJarScanFilter.jarsToScan
+- Make sure to include the following in the tomcat.util.scan.StandardJarScanFilter.jarsToScan.  Note the scanner also searches for certain annotations, such as in the Spring framework, so it's not just tlds any more.
   - ```
     tomcat.util.scan.StandardJarScanFilter.jarsToScan=\
-    llog4j-taglib*.jar,\
+    log4j-taglib*.jar,\
     log4j-jakarta-web*.jar,\
     log4javascript*.jar,\
-    slf4j-taglib*.jar\
-    roth-lib.jar,\
-    taglibs-standard-*.jar,\
-    el-api.jar
+    slf4j-taglib*.jar,\
+    el-api.jar,\
+    roth-lib*.jar,\
+    jakarta.servlet.jsp.jstl*.jar
     ```
 
 ***rothlog.json***
